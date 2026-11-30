@@ -117,7 +117,7 @@
   .operator-unit { background:#eef4ed; }
   .cnes-section { background:#fafcf9; }
   .cnes-data-field { background:#f2f6f1; }
-  .site-footer { width:100%; max-width:none; margin:0; padding:0; border-top:1px solid var(--line); background:#f8faf7; }
+  .site-footer { display:block; width:100%; max-width:none; margin:0; padding:0; border-top:1px solid var(--line); background:#f8faf7; }
   .footer-inner { width:100%; max-width:1440px; margin:auto; padding:1rem 2rem; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:1rem; }
   .footer-identity { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .75rem; }
   .footer-mark { color:#396148; font-size:.9rem; font-weight:800; letter-spacing:.06em; }
