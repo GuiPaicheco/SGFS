@@ -222,3 +222,28 @@
 .rh-calendar-card .rh-calendar thead .rh-col-full_name {left:0;z-index:4;}
 
 .rh-calendar-card .rh-calendar .rh-day {overflow-wrap:anywhere;white-space:normal;}
+
+.environment-switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .25rem;
+  padding: .5rem 1rem;
+  background: #f4f8f5;
+}
+
+.environment-switch a,
+.environment-switch span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .25rem .85rem;
+  border-radius: .5rem;
+  color: #123c2f;
+  font-weight: 600;
+}
+
+.environment-switch [aria-current="page"] {
+  background: #123c2f;
+  color: #fff;
+}

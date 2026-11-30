@@ -17,6 +17,12 @@ O Supabase gerencia as contas de treinamento. O mesmo commit é compilado com `-
 - As gravações permanecem na base de treinamento. Use somente dados fictícios. O projeto não replica dados nem envia gravações para a Prefeitura.
 - Sem um projeto dedicado configurado, a publicação mostra o aviso de treinamento e informa a indisponibilidade da conexão.
 
+## Escolha manual do ambiente
+
+O seletor no topo abre a raiz do destino em outra origem, sem transportar dados do formulário nem credenciais. Selecionar **Produção** pausa a troca automática naquela visita, inclusive se o ambiente oficial estiver indisponível. Abra a URL oficial sem o fragmento `#sgfs-producao` em uma nova visita para voltar à troca automática.
+
+Na Vercel, `SGFS_PRODUCTION_SITE_URL` permite ajustar o endereço do botão **Produção**. O padrão é `http://tecnologia/SGF/`. No servidor municipal, `SGFS_TRAINING_SITE_URL` configura o destino do botão de treinamento e habilita a contingência.
+
 ## Contingência e retorno
 
 Configure `SGFS_TRAINING_SITE_URL=https://sgfsbetim.vercel.app/` no gateway municipal depois de validar login, calendário, gravação fictícia e API CNES no ambiente de treinamento. A página oficial consulta `saude` no gateway e verifica a disponibilidade da publicação de treinamento antes de navegar para ela. A troca abre outro endereço, com sessão própria. Oriente os usuários a voltarem pelo endereço oficial quando o serviço retornar.

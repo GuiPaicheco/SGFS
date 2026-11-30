@@ -41,13 +41,30 @@ await mkdir(path.join(output, 'assets'), { recursive: true });
 for (const name of ['logo.png']) {
   await copyFile(path.join(root, name), path.join(output, name));
 }
+const productionSite = training
+  ? new URL(process.env.SGFS_PRODUCTION_SITE_URL || 'http://tecnologia/SGF/')
+  : null;
+if (productionSite && (!['http:', 'https:'].includes(productionSite.protocol)
+    || productionSite.username || productionSite.password || productionSite.search || productionSite.hash
+    || !productionSite.pathname.endsWith('/'))) {
+  throw Error('SGFS_PRODUCTION_SITE_URL deve ser HTTP(S), com barra final.');
+}
+if (productionSite) productionSite.hash = 'sgfs-producao';
+const escapeAttribute = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+const environmentSwitch = training || trainingSite
+  ? '<nav class="environment-switch" aria-label="Escolher ambiente">' + (training
+    ? '<a href="' + escapeAttribute(productionSite.href) + '">Produção</a><span aria-current="page">Ambiente de Treinamento</span>'
+    : '<a href="#sgfs-producao" id="sgfs-force-production" aria-current="page">Produção</a><a href="' + escapeAttribute(trainingSite) + '">Ambiente de Treinamento</a>')
+    + '</nav>'
+  : '';
 const environmentNotice = training
   ? '<aside class="environment-notice" aria-label="Aviso de ambiente"><strong>Ambiente de Treinamento.</strong> Use apenas dados fictícios. Os registros feitos aqui não têm validade oficial e não são sincronizados com a Prefeitura.</aside>'
   : '<aside class="environment-notice environment-official" aria-label="Aviso de ambiente"><strong>Ambiente oficial do SGFS.</strong></aside>';
 const allowedConnection = trainingUrl && !offline ? trainingUrl : trainingSite ? new URL(trainingSite).origin : '';
 const html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n')
   .replace("connect-src 'self'", "connect-src 'self'" + (allowedConnection ? ' ' + allowedConnection : ''))
-  .replace('<!-- sgfs-environment-notice -->', environmentNotice);
+  .replace('<!-- sgfs-environment-notice -->', environmentNotice)
+  .replace('<!-- sgfs-environment-switch -->', environmentSwitch);
 if (trainingUrl && !offline) await writeFile(path.join(output, 'treinamento.txt'), 'SGFS_TREINAMENTO');
 const moduleCache = new Map();
 async function readPublicAsset(file) {

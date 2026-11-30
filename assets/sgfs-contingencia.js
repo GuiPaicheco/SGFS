@@ -5,6 +5,11 @@
   const healthUrl = new URL('saude', document.baseURI);
   const markerUrl = new URL('treinamento.txt', trainingUrl);
 
+  let forceProduction = window.location.hash === '#sgfs-producao';
+  document.querySelector('#sgfs-force-production')?.addEventListener('click', () => {
+    forceProduction = true;
+  });
+
   let consecutiveFailures = 0;
   const notice = document.createElement('p');
   notice.className = 'environment-notice';
@@ -30,12 +35,12 @@
       if (!notice.isConnected) document.querySelector('#app').before(notice);
     }
 
-    if (consecutiveFailures >= 2) {
+    if (!forceProduction && consecutiveFailures >= 2) {
       try {
         const response = await fetch(markerUrl, {
           cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(3500),
         });
-        if (response.ok && (await response.text()) === 'SGFS_TREINAMENTO') {
+        if (response.ok && (await response.text()) === 'SGFS_TREINAMENTO' && !forceProduction) {
           // Descarta o caminho, parâmetros de recuperação e estado da página oficial.
           window.location.replace(trainingUrl);
           return;
