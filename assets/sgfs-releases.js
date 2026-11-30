@@ -1,7 +1,21 @@
 globalThis.SGFSReleases = [
   {
+    version: '1.1.2',
+    changes: [
+      'Ambientes de Produção e Treinamento com sessões e registros separados.',
+      'Controle no rodapé para alternar entre ambientes.',
+      'Histórico de versões com as próximas melhorias planejadas.',
+    ],
+  },
+  {
+    version: '1.1.1',
+    changes: [
+      'Redefinição da senha provisória ao lado da ação Acessar CNES.',
+      'Ações da unidade lado a lado em telas de celular.',
+    ],
+  },
+  {
     version: '1.1.0',
-    date: '2026-11-24',
     changes: [
       'Calendário com um mês completo, opções de paginação e acesso direto aos lançamentos.',
       'Histórico de registros de cada profissional em Férias e Cadastros.',
@@ -12,7 +26,12 @@ globalThis.SGFSReleases = [
   },
   {
     version: '1.0.0',
-    date: '2026-11-24',
     changes: ['Versão de referência do SGFS integrado ao PostgreSQL local.'],
   },
+];
+
+globalThis.SGFSRoadmap = [
+  'Revisar o fluxo de trabalho da DAPS.',
+  'Criar relatórios para a Administração.',
+  'Gerenciar pontos facultativos.',
 ];

@@ -111,9 +111,24 @@ function showVersions(onlyCurrent=false){
  const releases=root.SGFSReleases;
  if(!releases?.length)return false;
  const modal=dialog(onlyCurrent?'Novidades da versão':'Histórico de versões');
- for(const entry of onlyCurrent?releases.slice(0,1):releases){
-  modal.append(element('h3','Versão '+entry.version),element('p',entry.date));
-  const changes=element('ul');for(const change of entry.changes)changes.append(element('li',change));modal.append(changes);
+ modal.classList.add('sgfs-version-history');
+ const list=items=>{
+  const changes=element('ul');
+  changes.append(...items.map(change=>element('li',change)));
+  return changes;
+ };
+ const [current,...previous]=releases;
+ modal.append(element('h3','Versão '+current.version+(onlyCurrent?'':' · Atual')),list(current.changes));
+ if(!onlyCurrent&&previous.length){
+  modal.append(element('h3','Versões anteriores'));
+  for(const entry of previous){
+   const disclosure=element('details');
+   disclosure.append(element('summary','Versão '+entry.version),list(entry.changes));
+   modal.append(disclosure);
+  }
+ }
+ if(!onlyCurrent&&root.SGFSRoadmap?.length){
+  modal.append(element('h3','Futuras atualizações'),list(root.SGFSRoadmap));
  }
  const close=button('Fechar');close.onclick=()=>modal.close();modal.append(close);modal.showModal();
  return true;
@@ -128,7 +143,6 @@ const termsButton=document.querySelector('#sgfs-documents');
 const versionsButton=document.querySelector('#sgfs-versions');
 if(termsButton)termsButton.onclick=showDocuments;
 if(versionsButton){
- versionsButton.textContent='Histórico de versões · '+root.SGFSReleases[0].version;
  versionsButton.onclick=()=>showVersions();
 }
 root.SGFSLegal={ensurePublic,requireSession,announceRelease,resetPublic(){publicAccepted=false;try{sessionStorage.removeItem(publicKey);}catch{}}};

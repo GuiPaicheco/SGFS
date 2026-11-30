@@ -52,4 +52,4 @@ A versão 1.1.0 exige a migração SQL de melhorias do piloto. Após preparar o 
 
 As contas existentes conservam suas senhas até a Administração selecionar **Resetar senha** e combinar a troca com a unidade. A recuperação por e-mail de Administração continua disponível. Valide os Termos de Uso e o Aviso de Privacidade com a Prefeitura antes de liberar esta versão para o piloto. Para mudar os documentos, atualize a versão exibida na interface e a versão exigida pela RPC na mesma implantação.
 
-As novidades ficam em assets/sgfs-releases.js. Para preparar a publicação, gere as notas com node scripts/release-notes.mjs v1.1.0. A automação cria a GitHub Release quando uma tag compatível é enviada após revisão e testes.
+As novidades ficam em assets/sgfs-releases.js. Para preparar a publicação, gere as notas com `node scripts/release-notes.mjs v1.1.2`. A automação cria a GitHub Release quando uma tag compatível é enviada após revisão e testes.

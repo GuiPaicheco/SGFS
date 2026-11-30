@@ -19,9 +19,9 @@ O Supabase gerencia as contas de treinamento. O mesmo commit é compilado com `-
 
 ## Escolha manual do ambiente
 
-O seletor no topo abre a raiz do destino em outra origem, sem transportar dados do formulário nem credenciais. Selecionar **Produção** pausa a troca automática naquela visita, inclusive se o ambiente oficial estiver indisponível. Abra a URL oficial sem o fragmento `#sgfs-producao` em uma nova visita para voltar à troca automática.
+O controle no rodapé abre a raiz do destino em outra origem, sem transportar dados do formulário nem credenciais. Selecionar **Produção** pausa a troca automática naquela visita, inclusive se o ambiente oficial estiver indisponível. Abra a URL oficial sem o fragmento `#sgfs-producao` em uma nova visita para voltar à troca automática.
 
-Na Vercel, `SGFS_PRODUCTION_SITE_URL` permite ajustar o endereço do botão **Produção**. O padrão é `http://tecnologia/SGF/`. No servidor municipal, `SGFS_TRAINING_SITE_URL` configura o destino do botão de treinamento e habilita a contingência.
+Na Vercel, `SGFS_PRODUCTION_SITE_URL` permite ajustar o endereço da opção **Produção**. O padrão é `http://tecnologia/SGF/`. No servidor municipal, `SGFS_TRAINING_SITE_URL` configura o destino da opção **Treinamento** e habilita a contingência.
 
 ## Contingência e retorno
 

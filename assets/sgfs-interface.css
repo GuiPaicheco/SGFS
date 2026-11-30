@@ -223,27 +223,59 @@
 
 .rh-calendar-card .rh-calendar .rh-day {overflow-wrap:anywhere;white-space:normal;}
 
-.environment-switch {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: .25rem;
-  padding: .5rem 1rem;
-  background: #f4f8f5;
-}
-
-.environment-switch a,
-.environment-switch span {
+.site-footer .environment-switch {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: .25rem .85rem;
+  justify-content: center;
+  gap: .5rem;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .25rem .625rem;
+  border: 0;
   border-radius: .5rem;
-  color: #123c2f;
-  font-weight: 600;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
 }
 
-.environment-switch [aria-current="page"] {
-  background: #123c2f;
-  color: #fff;
+.environment-switch:hover { background: var(--green-50); }
+.environment-switch:focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; }
+.environment-switch[aria-checked="false"] span:first-child,
+.environment-switch[aria-checked="true"] span:last-child { color: var(--green-900); font-weight: 650; }
+
+.environment-switch-track {
+  width: 2rem;
+  height: 1.125rem;
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding-inline: .1875rem;
+  border-radius: 999px;
+  background: var(--green-700);
 }
+
+.environment-switch-track::before {
+  content: '';
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.environment-switch[aria-checked="true"] .environment-switch-track { justify-content: flex-end; }
+
+.site-footer .environment-note {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+.sgfs-version-history h3 { margin: 1.25rem 0 .5rem; }
+.sgfs-version-history ul { display: grid; gap: .375rem; padding-inline-start: 1.25rem; }
+.sgfs-version-history details { border-top: 1px solid var(--line); padding-top: .625rem; }
+.sgfs-version-history summary { color: var(--green-800); font-weight: 650; cursor: pointer; }
+.sgfs-version-history summary:focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; }

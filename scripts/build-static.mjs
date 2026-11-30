@@ -51,19 +51,22 @@ if (productionSite && (!['http:', 'https:'].includes(productionSite.protocol)
 }
 if (productionSite) productionSite.hash = 'sgfs-producao';
 const escapeAttribute = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
-const environmentSwitch = training || trainingSite
-  ? '<nav class="environment-switch" aria-label="Escolher ambiente">' + (training
-    ? '<a href="' + escapeAttribute(productionSite.href) + '">Produção</a><span aria-current="page">Ambiente de Treinamento</span>'
-    : '<a href="#sgfs-producao" id="sgfs-force-production" aria-current="page">Produção</a><a href="' + escapeAttribute(trainingSite) + '">Ambiente de Treinamento</a>')
-    + '</nav>'
+const switchTarget = training ? productionSite.href : trainingSite;
+const environmentSwitch = switchTarget
+  ? `<button id="sgfs-environment-switch" class="environment-switch" type="button" role="switch"
+      aria-label="Ambiente de Treinamento" aria-checked="${training}" data-target="${escapeAttribute(switchTarget)}">
+      <span aria-hidden="true">Produção</span>
+      <span class="environment-switch-track" aria-hidden="true"></span>
+      <span aria-hidden="true">Treinamento</span>
+    </button>`
   : '';
-const environmentNotice = training
-  ? '<aside class="environment-notice" aria-label="Aviso de ambiente"><strong>Ambiente de Treinamento.</strong> Use apenas dados fictícios. Os registros feitos aqui não têm validade oficial e não são sincronizados com a Prefeitura.</aside>'
-  : '<aside class="environment-notice environment-official" aria-label="Aviso de ambiente"><strong>Ambiente oficial do SGFS.</strong></aside>';
+const environmentNote = training
+  ? '<p class="environment-note">Use dados fictícios. Os registros de treinamento ficam separados dos registros oficiais.</p>'
+  : '';
 const allowedConnection = trainingUrl && !offline ? trainingUrl : trainingSite ? new URL(trainingSite).origin : '';
 const html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n')
   .replace("connect-src 'self'", "connect-src 'self'" + (allowedConnection ? ' ' + allowedConnection : ''))
-  .replace('<!-- sgfs-environment-notice -->', environmentNotice)
+  .replace('<!-- sgfs-environment-note -->', environmentNote)
   .replace('<!-- sgfs-environment-switch -->', environmentSwitch);
 if (trainingUrl && !offline) await writeFile(path.join(output, 'treinamento.txt'), 'SGFS_TREINAMENTO');
 const moduleCache = new Map();
