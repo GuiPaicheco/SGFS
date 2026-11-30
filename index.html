@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#123c2f">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>SGFS — Sistema de Gestão de Funcionários da Saúde | Prefeitura de Betim</title>
   <link rel="icon" href="logo.png">
   <link rel="stylesheet" href="assets/app.css?v=20261014-block8-3">
@@ -55,7 +55,12 @@
       <div class="brand-copy"><strong>SGFS</strong><span>Sistema de Gestão de Funcionários da Saúde</span></div>
       <div id="header-user" class="header-user hidden" aria-live="polite"></div>
       <button id="home-action" class="button button-ghost" type="button" data-go="home">Tela inicial</button>
-      <!-- sgfs-environment-switch -->
+      <button id="sgfs-environment-switch" class="environment-switch" type="button" role="switch"
+        aria-label="Ambiente de Treinamento" aria-checked="false" disabled>
+        <span aria-hidden="true">Produção</span>
+        <span class="environment-switch-track" aria-hidden="true"></span>
+        <span aria-hidden="true">Treinamento</span>
+      </button>
       <button id="session-action" class="button button-ghost hidden" type="button">Sair</button>
     </div>
   </header>

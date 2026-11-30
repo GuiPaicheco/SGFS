@@ -15,12 +15,12 @@ async function run({ url = official, publicDeployment = false, status = 200, clo
   const timers = [];
   let clickHandler;
   const toggle = {
-    dataset: { productionUrl: official + '#sgfs-producao' },
     addEventListener: (_, fn) => { clickHandler = fn; },
     setAttribute() {},
   };
   const context = {
     SGFS_PUBLIC_DEPLOYMENT: publicDeployment,
+    SGFS_PRODUCTION_SITE_URL: official + '#sgfs-producao',
     SGFS_TRAINING_SUPABASE_URL: backend,
     SGFS_TRAINING_PUBLIC_KEY: 'sb_publishable_ficticio',
     document: {

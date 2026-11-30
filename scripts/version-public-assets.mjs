@@ -19,7 +19,10 @@ export async function versionModuleAsset(file,readAsset,cache=new Map(),parents=
 export async function versionPublicAssets(html,readAsset) {
  const references=[...new Set([...html.matchAll(/(?:src|href)="(assets\/[a-zA-Z0-9._/-]+\.(?:js|css))(?:\?[^"\s]*)?"/g)].map(match=>match[1]))];
  let result=html;
- for(const file of references){const bytes=await readAsset(file);const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
+ for(const file of references){
+  // A configuração do destino é servida sem cache, com a mesma URL nos dois ambientes.
+  if(file === 'assets/sgfs-config.js') continue;
+  const bytes=await readAsset(file);const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
   const escaped=file.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   result=result.replace(new RegExp(`((?:src|href)="${escaped})(?:\\?[^"\\s]*)?"`,'g'),(_all,prefix)=>`${prefix}?v=${hash}"`);
  }

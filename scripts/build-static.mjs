@@ -17,7 +17,7 @@ const trainingKey = process.env.SGFS_TRAINING_PUBLIC_KEY ?? '';
 if (Boolean(trainingUrl) !== Boolean(trainingKey)) throw Error('Configure juntos a URL e a chave publicável de treinamento.');
 const offline = process.argv.includes('--without-backend') || (training && !trainingUrl);
 const publicKey = offline ? '' : training ? process.env.SGFS_TRAINING_PUBLIC_KEY ?? '' : process.env.SGFS_MUNICIPAL_PUBLIC_KEY ?? '';
-const sdkFile = process.env.SGFS_BROWSER_SDK_FILE || path.join(root, 'assets/vendor/supabase.min.js');
+const sdkFile = path.join(root, 'assets/vendor/supabase.min.js');
 function isPublishableKey(key) {
   if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return true;
   if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key)) return false;
@@ -29,18 +29,6 @@ if (!offline && !isPublishableKey(publicKey)) {
 }
 if (trainingKey && !isPublishableKey(trainingKey)) throw Error('Use a chave publicável do Supabase de treinamento.');
 const sdk = await readFile(sdkFile);
-const clientConfig = [
-  ['SGFS_PUBLIC_KEY', publicKey],
-  ['SGFS_TRAINING_SUPABASE_URL', offline ? '' : trainingUrl],
-  ['SGFS_TRAINING_PUBLIC_KEY', offline ? '' : trainingKey],
-  ['SGFS_PUBLIC_DEPLOYMENT', training],
-].map(([key, value]) => 'globalThis.' + key + ' = ' + JSON.stringify(value) + ';\n').join('');
-if(path.dirname(output)!==root||path.basename(output)!==outputName)throw Error('Saída fora do projeto.');
-await rm(output,{recursive:true,force:true});
-await mkdir(path.join(output, 'assets'), { recursive: true });
-for (const name of ['logo.png']) {
-  await copyFile(path.join(root, name), path.join(output, name));
-}
 const productionSite = training
   ? new URL(process.env.SGFS_PRODUCTION_SITE_URL || 'http://tecnologia/SGF/')
   : null;
@@ -50,22 +38,22 @@ if (productionSite && (!['http:', 'https:'].includes(productionSite.protocol)
   throw Error('SGFS_PRODUCTION_SITE_URL deve ser HTTP(S), com barra final.');
 }
 if (productionSite) productionSite.hash = 'sgfs-producao';
-const escapeAttribute = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
-const trainingAvailable = Boolean(trainingUrl && !offline);
-const environmentSwitch = `<button id="sgfs-environment-switch" class="environment-switch" type="button" role="switch"
-      aria-label="Ambiente de Treinamento" aria-checked="${training}" ${!training && !trainingAvailable ? 'disabled title="Treinamento ainda não configurado"' : ''} data-production-url="${escapeAttribute(productionSite?.href || '')}">
-      <span aria-hidden="true">Produção</span>
-      <span class="environment-switch-track" aria-hidden="true"></span>
-      <span aria-hidden="true">Treinamento</span>
-    </button>`;
-
-const allowedConnection = !offline ? trainingUrl : '';
-const html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n')
-  .replace("connect-src 'self'", "connect-src 'self'" + (allowedConnection ? ' ' + allowedConnection : ''))
-  .replace('<!-- sgfs-environment-switch -->', environmentSwitch);
+const clientConfig = [
+  ['SGFS_PUBLIC_KEY', publicKey],
+  ['SGFS_TRAINING_SUPABASE_URL', offline ? '' : trainingUrl],
+  ['SGFS_TRAINING_PUBLIC_KEY', offline ? '' : trainingKey],
+  ['SGFS_PUBLIC_DEPLOYMENT', training],
+  ['SGFS_PRODUCTION_SITE_URL', productionSite?.href || ''],
+].map(([key, value]) => 'globalThis.' + key + ' = ' + JSON.stringify(value) + ';\n').join('');
+if(path.dirname(output)!==root||path.basename(output)!==outputName)throw Error('Saída fora do projeto.');
+await rm(output,{recursive:true,force:true});
+await mkdir(path.join(output, 'assets'), { recursive: true });
+for (const name of ['logo.png']) {
+  await copyFile(path.join(root, name), path.join(output, name));
+}
+const html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n');
 const moduleCache = new Map();
 async function readPublicAsset(file) {
-  if (file === 'assets/sgfs-config.js') return clientConfig;
   if (file === 'assets/vendor/supabase.min.js') return sdk;
   return readFile(path.join(root, file));
 }

@@ -10,7 +10,7 @@ A TI precisa autorizar o IP de origem do servidor do SGFS no firewall do Postgre
 
 ## Ambiente de Treinamento na Vercel
 
-O Supabase gerencia as contas de treinamento. O mesmo commit é compilado com `--treinamento` na Vercel. Configure um projeto Supabase dedicado com migrações, Edge Functions, contas de teste e dados fictícios. Aplique as migrações de acordo com o [guia de publicação](PUBLICACAO.md).
+O Supabase gerencia as contas de treinamento. O HTML, o CSS e os scripts da interface são idênticos nos dois destinos. Na Vercel, `--treinamento` gera somente uma configuração de conexão diferente em `assets/sgfs-config.js`. Configure um projeto Supabase dedicado com migrações, Edge Functions, contas de teste e dados fictícios. Aplique as migrações de acordo com o [guia de publicação](PUBLICACAO.md).
 
 - Configure `SGFS_TRAINING_SUPABASE_URL` com o endereço HTTPS do projeto dedicado e `SGFS_TRAINING_PUBLIC_KEY` com sua chave publicável. A função Python lê a mesma URL para validar as sessões e serve uma amostra fictícia do CNES.
 - Cadastre as URLs de recuperação na configuração do Supabase Auth e na configuração de recuperação das funções. Use e-mails controlados para treinamento.

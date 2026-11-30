@@ -66,7 +66,7 @@ const denoExe = required('SGFS_DENO_EXE');
 
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(SGFS_|GOTRUE_|PGRST_|SUPABASE_|DATABASE_URL$)/i.test(key)));
 const build = spawnSync(process.execPath, ['scripts/build-static.mjs'], {
-  cwd: root, stdio: 'inherit', env: { ...cleanEnv, SGFS_MUNICIPAL_PUBLIC_KEY: anonKey, SGFS_TRAINING_SUPABASE_URL: trainingUrl, SGFS_TRAINING_PUBLIC_KEY: trainingKey, ...(process.env.SGFS_BROWSER_SDK_FILE ? { SGFS_BROWSER_SDK_FILE: process.env.SGFS_BROWSER_SDK_FILE } : {}) },
+  cwd: root, stdio: 'inherit', env: { ...cleanEnv, SGFS_MUNICIPAL_PUBLIC_KEY: anonKey, SGFS_TRAINING_SUPABASE_URL: trainingUrl, SGFS_TRAINING_PUBLIC_KEY: trainingKey },
 });
 if (build.status !== 0) throw Error('Falha ao compilar a interface municipal.');
 

@@ -18,11 +18,13 @@
   let switching = false;
   if (environmentSwitch) {
     environmentSwitch.setAttribute('aria-checked', String(training));
+    environmentSwitch.disabled = !(publicDeployment ? globalThis.SGFS_PRODUCTION_SITE_URL : canTrain);
+    if (environmentSwitch.disabled) environmentSwitch.title = 'Treinamento ainda não configurado';
     environmentSwitch.addEventListener('click', () => {
       if (switching) return;
       switching = true;
       const target = publicDeployment
-        ? environmentSwitch.dataset.productionUrl
+        ? globalThis.SGFS_PRODUCTION_SITE_URL
         : training ? localDestination.href + '#sgfs-producao' : localTraining.href;
       window.location.assign(target);
     });

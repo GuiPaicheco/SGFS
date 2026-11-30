@@ -12,3 +12,9 @@ test('build muda URL de cada asset alterado e preserva arquivos iguais e externo
 test('build falha quando asset referenciado está ausente em vez de publicar página incompleta',async()=>{
  await assert.rejects(versionPublicAssets('<script src="assets/missing.js"></script>',async()=>{throw Error('missing');}),/missing/);
 });
+
+test('a configuração da hospedagem mantém URL compartilhada e sem versão', async () => {
+ const html='<script src="assets/sgfs-config.js"></script>';
+ const result=await versionPublicAssets(html,()=>assert.fail('O HTML não deve depender da configuração de conexão.'));
+ assert.equal(result,html);
+});
