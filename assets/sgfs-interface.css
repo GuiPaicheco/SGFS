@@ -117,14 +117,16 @@
   .operator-unit { background:#eef4ed; }
   .cnes-section { background:#fafcf9; }
   .cnes-data-field { background:#f2f6f1; }
-  .site-footer { width:100%; max-width:none; margin:0; display:grid; justify-content:stretch; justify-items:center; gap:.25rem; text-align:center; border-top:1px solid #dce5dc; background:#f8faf7; padding:1.15rem 1.5rem; }
-  .footer-inner { width:100%; max-width:1392px; margin:auto; display:flex; flex-direction:column; align-items:center; gap:.5rem; }
+  .site-footer { width:100%; max-width:none; margin:0; padding:0; border-top:1px solid var(--line); background:#f8faf7; }
+  .footer-inner { width:100%; max-width:1440px; margin:auto; padding:1rem 2rem; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:1rem; }
+  .footer-identity { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .75rem; }
   .footer-mark { color:#396148; font-size:.9rem; font-weight:800; letter-spacing:.06em; }
-  .footer-copy { display:grid; gap:.15rem; text-align:center; font-size:.72rem; line-height:1.5; color:#647368; }
+  .footer-copy { display:grid; gap:.15rem; font-size:.72rem; line-height:1.5; color:#647368; }
   .footer-copy strong { color:#395b43; font-weight:650; }
 }
 @media screen and (max-width:1000px) {
   .header-inner { padding:1rem 1.5rem; flex-wrap:wrap; }
+  .footer-inner { padding-inline:1.5rem; }
   .brand-copy span { max-width:300px; }
   .header-user { order:3; width:100%; max-width:none; text-align:left; padding:.6rem 0 0; border-left:0; border-top:1px solid #ffffff22; display:flex; align-items:baseline; flex-wrap:wrap; gap:.35rem 1rem; }
   .rh-calendar-card>form.form-grid,.rh-calendar-card>form.form-grid:has(#rh-calendar-unit),.rh-calendar-card>form.form-grid:has(#rh-calendar-start),.rh-calendar-card>form.form-grid:has(#rh-calendar-unit):has(#rh-calendar-start) { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -180,7 +182,8 @@
   .unit-table-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
   .unit-table-actions .button { width:100%; padding-inline:.4rem; font-size:.82rem; }
   .footer-copy { font-size:.67rem; }
-  .site-footer { padding:1rem; }
+  .footer-inner { grid-template-columns:minmax(0,1fr); gap:.625rem; padding:.875rem 1rem .5rem; }
+  .footer-inner .sgfs-footer-links { width:100%; border-top:1px solid var(--line); }
 }
 @media screen and (max-width:560px) {
   .header-inner .brand-copy { flex:1 0 calc(100% - 108px); }
@@ -217,7 +220,8 @@
 #unit-reset-form .field + .field { margin-top:.75rem; }
 .sgfs-info-dialog details {margin-block:.75rem;}
 .sgfs-info-dialog .actions {margin-top:1rem;}
-.sgfs-footer-links {display:flex;flex-wrap:wrap;justify-content:flex-end;justify-self:end;gap:.75rem 1rem;padding:.5rem 0;}
+.sgfs-footer-links {display:flex;flex-wrap:wrap;justify-content:flex-end;justify-self:end;gap:0 1rem;}
+.sgfs-footer-links .text-button {display:inline-flex;align-items:center;min-height:44px;}
 
 .rh-calendar-card .rh-calendar tbody td:first-child:not(.rh-col-full_name) {position:static;}
 .rh-calendar-card .rh-calendar thead th:first-child:not(.rh-col-full_name) {left:auto;}

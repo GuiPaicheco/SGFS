@@ -15,10 +15,10 @@ from cnes_service.service import CNESService, SourceError
 from cnes_service.parsers import LayoutError
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-# O gateway municipal usa loopback. Na Vercel, só a configuração dedicada é aceita.
+# O gateway municipal usa loopback. Na Vercel, a API usa a configuração de treinamento.
 TRAINING = os.environ.get('VERCEL') == '1'
 TRAINING_SUPABASE = os.environ.get('SGFS_TRAINING_SUPABASE_URL', '').rstrip('/')
-if TRAINING_SUPABASE == 'https://ijhvbzomakbbxverqfqh.supabase.co' or not re.fullmatch(
+if not re.fullmatch(
     r'https://[a-z0-9]{20}\.supabase\.co', TRAINING_SUPABASE
 ):
     TRAINING_SUPABASE = ''

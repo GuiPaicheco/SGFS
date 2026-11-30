@@ -9,9 +9,8 @@ const outputName = 'dist-municipal';
 const output = path.join(root, outputName);
 const training = process.argv.includes('--treinamento');
 const trainingUrl = process.env.SGFS_TRAINING_SUPABASE_URL ?? '';
-if (trainingUrl && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(trainingUrl)
-    || trainingUrl === 'https://ijhvbzomakbbxverqfqh.supabase.co')) {
-  throw Error('Use o endereço HTTPS de um projeto Supabase dedicado ao treinamento.');
+if (trainingUrl && !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(trainingUrl)) {
+  throw Error('Use o endereço HTTPS de um projeto Supabase configurado para treinamento.');
 }
 const trainingKey = process.env.SGFS_TRAINING_PUBLIC_KEY ?? '';
 if (Boolean(trainingUrl) !== Boolean(trainingKey)) throw Error('Configure juntos a URL e a chave publicável de treinamento.');

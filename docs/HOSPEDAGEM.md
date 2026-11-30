@@ -10,18 +10,18 @@ A TI precisa autorizar o IP de origem do servidor do SGFS no firewall do Postgre
 
 ## Ambiente de Treinamento na Vercel
 
-O Supabase gerencia as contas de treinamento. O HTML, o CSS e os scripts da interface são idênticos nos dois destinos. Na Vercel, `--treinamento` gera somente uma configuração de conexão diferente em `assets/sgfs-config.js`. Configure um projeto Supabase dedicado com migrações, Edge Functions, contas de teste e dados fictícios. Aplique as migrações de acordo com o [guia de publicação](PUBLICACAO.md).
+O Supabase gerencia as contas de treinamento. O HTML, o CSS e os scripts da interface são idênticos nos dois destinos. Na Vercel, `--treinamento` gera somente uma configuração de conexão diferente em `assets/sgfs-config.js`. Use o projeto Supabase GeraFerias para o treinamento, com as migrações e funções do SGFS. Use contas de teste e dados fictícios nos novos ensaios. Aplique as migrações de acordo com o [guia de publicação](PUBLICACAO.md).
 
-- Configure `SGFS_TRAINING_SUPABASE_URL` com o endereço HTTPS do projeto dedicado e `SGFS_TRAINING_PUBLIC_KEY` com sua chave publicável. A função Python lê a mesma URL para validar as sessões e serve uma amostra fictícia do CNES.
+- Configure `SGFS_TRAINING_SUPABASE_URL` com o endereço HTTPS do projeto de treinamento e `SGFS_TRAINING_PUBLIC_KEY` com sua chave publicável. A função Python lê a mesma URL para validar as sessões e serve uma amostra fictícia do CNES.
 - Cadastre as URLs de recuperação na configuração do Supabase Auth e na configuração de recuperação das funções. Use e-mails controlados para treinamento.
 - As gravações permanecem na base de treinamento. Use somente dados fictícios. O projeto não replica dados nem envia gravações para a Prefeitura.
-- Sem um projeto dedicado configurado, a publicação mostra o aviso de treinamento e informa a indisponibilidade da conexão.
+- Sem um projeto de treinamento configurado, a publicação mostra o aviso de treinamento e informa a indisponibilidade da conexão.
 
 ## Escolha manual e contingência
 
-O seletor no cabeçalho alterna o backend dentro do endereço municipal. Em **Treinamento**, o Supabase dedicado fornece autenticação, banco e funções. A rota de CNES de treinamento valida a sessão no mesmo Supabase e fornece dados fictícios. Em **Produção**, o gateway e o PostgreSQL da DAPS atendem o sistema oficial. As sessões e os registros são independentes.
+O seletor no cabeçalho alterna o backend dentro do endereço municipal. Em **Treinamento**, o Supabase configurado para treinamento fornece autenticação, banco e funções. A rota de CNES de treinamento valida a sessão no mesmo Supabase e fornece dados fictícios. Em **Produção**, o gateway e o PostgreSQL da DAPS atendem o sistema oficial. As sessões e os registros são independentes.
 
-Configure no gateway municipal `SGFS_TRAINING_SUPABASE_URL` e `SGFS_TRAINING_PUBLIC_KEY` com os mesmos valores da Vercel. O navegador e o gateway precisam de saída HTTPS ao projeto dedicado. Links de recuperação de contas de treinamento abrem a publicação na Vercel.
+Configure no gateway municipal `SGFS_TRAINING_SUPABASE_URL` e `SGFS_TRAINING_PUBLIC_KEY` com os mesmos valores da Vercel. O navegador e o gateway precisam de saída HTTPS ao projeto de treinamento. Links de recuperação de contas de treinamento abrem a publicação na Vercel.
 
 As publicações externas compiladas com `--treinamento` iniciam em Treinamento. Selecionar **Produção** abre `http://tecnologia/SGF/`. Configure `SGFS_PRODUCTION_SITE_URL` para ajustar esse destino.
 
