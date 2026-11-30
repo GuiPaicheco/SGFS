@@ -2,17 +2,29 @@
 import asyncio
 import json
 import os
+import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from cnes_service.cadastro import build_cadastro
 from cnes_service.service import CNESService, SourceError
 from cnes_service.parsers import LayoutError
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-SUPABASE = os.environ.get('SUPABASE_URL', '').rstrip('/')
+# O gateway municipal usa loopback. Na Vercel, só a configuração dedicada é aceita.
+TRAINING = os.environ.get('VERCEL') == '1' or bool(os.environ.get('SGFS_TRAINING_SUPABASE_URL'))
+if TRAINING:
+    SUPABASE = os.environ.get('SGFS_TRAINING_SUPABASE_URL', '').rstrip('/')
+    if SUPABASE == 'https://ijhvbzomakbbxverqfqh.supabase.co' or not re.fullmatch(
+        r'https://[a-z0-9]{20}\.supabase\.co', SUPABASE
+    ):
+        SUPABASE = ''
+else:
+    SUPABASE = os.environ.get('SUPABASE_URL', '').rstrip('/')
 CATALOG = json.loads((Path(__file__).resolve().parents[1] / 'config/rh-units.json').read_text(encoding='utf-8'))
 _cache = {}
 _gate = asyncio.Semaphore(2)
@@ -45,6 +57,30 @@ async def collect_unit(cnes):
         _gate.release()
 
 
+def training_unit(cnes):
+    """Amostra fictícia para exercitar a conferência sem consultar o DATASUS."""
+    establishment = {'cnes': cnes, 'nome': 'Unidade fictícia de treinamento'}
+    professionals = [{
+        'nome': 'Profissional fictício SGFS', 'cns': '900000000000001',
+        'cbo': '223505 - Enfermeiro', 'situacao': 'Ativo', 'ch_total': '40',
+        'ch_ambulatorial': '40', 'ch_hospitalar': '0', 'ch_outros': '0',
+        'verificacao_equipes_completa': True,
+    }]
+    return {
+        'cnes': cnes, 'co_unidade': '310670' + cnes, 'estabelecimento': establishment,
+        'cadastro': build_cadastro(establishment, professionals, None, True),
+        'profissionais': professionals, 'equipes': [], 'modulos': {},
+        'resumo': {'registros_profissionais': 1, 'vinculos_ativos': 1,
+                   'pessoas_cns_distintos': 1, 'equipes': 0},
+        'metadados': {
+            'coletado_em': datetime.now(timezone.utc).isoformat(),
+            'fonte': 'Dados fictícios de treinamento', 'urls': [], 'competencia': None,
+            'completo_no_escopo_solicitado': True, 'modulos_solicitados': False,
+            'avisos': [], 'limite': 'Amostra fictícia para treinamento.',
+        },
+    }
+
+
 @app.get('/api/cnes')
 async def consult(request: Request, cnes: str):
     if cnes not in {u['cnes'] for u in CATALOG}:
@@ -53,6 +89,8 @@ async def consult(request: Request, cnes: str):
     key = request.headers.get('apikey', '')
     if not auth.startswith('Bearer ') or not key:
         raise HTTPException(401, 'Sessão obrigatória.')
+    if not SUPABASE:
+        raise HTTPException(503, 'Ambiente CNES indisponível.')
     try:
         async with httpx.AsyncClient(timeout=15, follow_redirects=False) as client:
             headers = {'Authorization': auth, 'apikey': key}
@@ -67,7 +105,7 @@ async def consult(request: Request, cnes: str):
             p = rows[0]
             if 'administrador' not in p['roles'] or p['disabled_at'] or p['must_change_password'] or p['institutional_cnes_unit_id']:
                 raise HTTPException(403, 'Acesso exclusivo do Administrador.')
-        result = await collect_unit(cnes)
+        result = training_unit(cnes) if TRAINING else await collect_unit(cnes)
         # O consumidor exige completude e nunca transforma falha em lista vazia.
         if len(json.dumps(result).encode('utf-8')) > 3_800_000:
             raise HTTPException(413, 'Consulta excedeu o limite seguro. Nenhum cadastro alterado.')

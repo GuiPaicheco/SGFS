@@ -1,18 +1,26 @@
 # Hospedagem do SGFS
 
-## Servidor PostgreSQL
+## Ambiente oficial na Prefeitura
 
-Baixe o ZIP do GitHub, extraia no servidor e siga o [guia de implantação](../local/IMPLANTACAO.md). O gateway Node.js serve a aplicação e encaminha as chamadas de sessão, banco, funções e CNES.
+O pacote do GitHub contém a interface e os serviços. No servidor da Prefeitura, o gateway Node.js serve o mesmo projeto, encaminha Auth, PostgREST, funções e CNES e conecta os serviços ao PostgreSQL da DAPS. Siga o [guia de implantação](../local/IMPLANTACAO.md).
 
-## Vercel
+O ZIP estático usado como página de espera contém HTML, CSS e logotipo. Para ativar o sistema, instale o gateway com o endereço institucional em `SGFS_SITE_URL` e encaminhe esse mesmo caminho no proxy da Prefeitura. Preserve a barra final e o cabeçalho de host. A interface usa URLs relativas para CSS, JavaScript e API.
 
-O projeto [sgfsbetim](https://sgfsbetim.vercel.app/) usa temporariamente o Supabase GeraFerias para Auth, PostgreSQL e Edge Functions. A Vercel encaminha as rotas `/backend/` ao projeto e executa a API CNES em `/api/cnes`. O endereço anterior redireciona para o novo. O Supabase gerencia as contas.
+A TI precisa autorizar o IP de origem do servidor do SGFS no firewall do PostgreSQL e no controle de acesso do banco, quando aplicável. Solicite o IP efetivo, o host e a porta de destino e as duas contas de serviço separadas de Auth e PostgREST. Valide a conexão com TLS a partir do servidor antes da virada. A consulta oficial do CNES também precisa de saída HTTPS para o CNESNet/DATASUS.
 
-- Configure `SGFS_MUNICIPAL_PUBLIC_KEY` com a chave publicável do projeto Supabase.
-- Configure `SUPABASE_URL` para a API CNES. Ao trocar de projeto, atualize também os destinos de `rewrites` em `vercel.json`.
-- Para habilitar a recuperação de senha, inclua o endereço público na lista de redirecionamentos do Supabase Auth.
-- As prévias sem chave publicável exibem a página de manutenção. Configure uma chave de prévia apenas para a branch que será validada.
+## Ambiente de Treinamento na Vercel
 
-## Conferência após publicação
+O Supabase gerencia as contas de treinamento. O mesmo commit é compilado com `--treinamento` na Vercel. Configure um projeto Supabase dedicado com migrações, Edge Functions, contas de teste e dados fictícios. Aplique as migrações de acordo com o [guia de publicação](PUBLICACAO.md).
 
-Confira a versão e a disponibilidade do gateway. Valide login, recuperação, isolamento por unidade, calendário e exportações em ambiente isolado com dados fictícios. Consulte [publicação](PUBLICACAO.md).
+- Configure `SGFS_TRAINING_SUPABASE_URL` com o endereço HTTPS do projeto dedicado e `SGFS_TRAINING_PUBLIC_KEY` com sua chave publicável. A função Python lê a mesma URL para validar as sessões e serve uma amostra fictícia do CNES.
+- Cadastre as URLs de recuperação na configuração do Supabase Auth e na configuração de recuperação das funções. Use e-mails controlados para treinamento.
+- As gravações permanecem na base de treinamento. Use somente dados fictícios. O projeto não replica dados nem envia gravações para a Prefeitura.
+- Sem um projeto dedicado configurado, a publicação mostra o aviso de treinamento e informa a indisponibilidade da conexão.
+
+## Contingência e retorno
+
+Configure `SGFS_TRAINING_SITE_URL=https://sgfsbetim.vercel.app/` no gateway municipal depois de validar login, calendário, gravação fictícia e API CNES no ambiente de treinamento. A página oficial consulta `saude` no gateway e verifica a disponibilidade da publicação de treinamento antes de navegar para ela. A troca abre outro endereço, com sessão própria. Oriente os usuários a voltarem pelo endereço oficial quando o serviço retornar.
+
+Se a página oficial já estiver carregada, a verificação também detecta perda do gateway. Para novos acessos durante a queda do gateway, configure no proxy municipal uma página de erro com link para o treinamento. Uma queda completa da internet impede o acesso ao Supabase. Se a rede local e o PostgreSQL da DAPS permanecerem disponíveis, o SGFS oficial continua operando pela rede local. Integrações externas, como a consulta oficial ao DATASUS, dependem da conectividade de saída.
+
+Na homologação, simule indisponibilidade usando uma instalação isolada. Confirme que o navegador abre o treinamento sem transportar dados ou a sessão oficial e que o retorno ao endereço municipal volta a usar o banco da DAPS.

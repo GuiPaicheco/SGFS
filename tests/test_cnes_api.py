@@ -3,7 +3,7 @@ from unittest.mock import patch, AsyncMock
 import httpx
 from fastapi.testclient import TestClient
 from cnes_service.parsers import professionals, teams, members, LayoutError, link_teams
-from api.cnes import app, collect_unit, _cache
+from api.cnes import app, collect_unit, training_unit, _cache
 
 
 class CnesTests(unittest.TestCase):
@@ -25,6 +25,13 @@ class CnesTests(unittest.TestCase):
         with TestClient(app) as client:
             self.assertEqual(client.get('/api/cnes?cnes=123').status_code, 422)
             self.assertEqual(client.get('/api/cnes?cnes=6305245').status_code, 401)
+
+    def test_training_payload_has_only_the_fictitious_source(self):
+        result = training_unit('6305245')
+        self.assertEqual(result['cnes'], '6305245')
+        self.assertEqual(result['metadados']['urls'], [])
+        self.assertEqual(result['cadastro']['funcionarios'][0]['nome'], 'Profissional fictício SGFS')
+        self.assertEqual(result['cadastro']['funcionarios'][0]['carga_horaria_semanal']['total'], 40)
 
     def test_changed_professional_layout_is_not_empty_success(self):
         html='<html><table><tr><td>Nome</td><td>CNS</td><td>CBO</td></tr><tr><td>TESTE</td><td>900000000000001</td><td>123456 - TESTE</td></tr></table></html>'

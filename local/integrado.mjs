@@ -22,6 +22,7 @@ const recoveryUrls = (process.env.SGFS_RECOVERY_URLS || '').split(',').map(value
   return alias.href;
 });
 const gateway = local.origin + base + 'backend';
+const trainingSite = process.env.SGFS_TRAINING_SITE_URL || '';
 const output = resolve(root, 'dist-municipal');
 const functions = [
   'access-auth', 'manage-rh', 'manage-cnes', 'manage-access', 'manage-catalogs',
@@ -64,7 +65,7 @@ const denoExe = required('SGFS_DENO_EXE');
 
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(SGFS_|GOTRUE_|PGRST_|SUPABASE_|DATABASE_URL$)/i.test(key)));
 const build = spawnSync(process.execPath, ['scripts/build-static.mjs'], {
-  cwd: root, stdio: 'inherit', env: { ...cleanEnv, SGFS_MUNICIPAL_PUBLIC_KEY: anonKey, ...(process.env.SGFS_BROWSER_SDK_FILE ? { SGFS_BROWSER_SDK_FILE: process.env.SGFS_BROWSER_SDK_FILE } : {}) },
+  cwd: root, stdio: 'inherit', env: { ...cleanEnv, SGFS_MUNICIPAL_PUBLIC_KEY: anonKey, SGFS_TRAINING_SITE_URL: trainingSite, ...(process.env.SGFS_BROWSER_SDK_FILE ? { SGFS_BROWSER_SDK_FILE: process.env.SGFS_BROWSER_SDK_FILE } : {}) },
 });
 if (build.status !== 0) throw Error('Falha ao compilar a interface municipal.');
 
@@ -83,9 +84,12 @@ function start(name, executable, args, env) {
 }
 
 let stopping = false;
+let backendReady = false;
+let healthTimer;
 function stop(code) {
   if (stopping) return;
   stopping = true;
+  clearTimeout(healthTimer);
   for (const child of processes) child.kill();
   server.close(() => process.exit(code));
   setTimeout(() => process.exit(code), 1500).unref();
@@ -96,7 +100,7 @@ const types = {
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png',
 };
 const headers = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'" + (trainingSite ? ' ' + new URL(trainingSite).origin : '') + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store',
 };
 function proxy(req, res, port, path) {
@@ -151,6 +155,15 @@ async function handle(req, res) {
   if (url.pathname === base.slice(0, -1)) { res.writeHead(302, { Location: base }).end(); return; }
   if (!url.pathname.startsWith(base)) { res.writeHead(404).end(); return; }
   const path = url.pathname.slice(base.length);
+  if (path === 'saude' && req.method === 'GET') {
+    res.writeHead(backendReady ? 200 : 503, { ...headers, 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: backendReady ? 'operacional' : 'indisponivel' }));
+    return;
+  }
+  if (!backendReady && (path.startsWith('backend/') || path === 'api/cnes')) {
+    deny(res, 503, 'Ambiente oficial indisponível. A operação não foi encaminhada.');
+    return;
+  }
   if(!await authorizeSession(req,res,url,path))return;
   if (path.startsWith('backend/auth/v1/')) {
     const endpoint = path.slice('backend/auth/v1'.length);
@@ -171,7 +184,8 @@ async function handle(req, res) {
   if (!file.startsWith(output + sep) || !type) { res.writeHead(404).end(); return; }
   try {
     const bytes = await readFile(file);
-    res.writeHead(200, { ...headers, 'Content-Type': type, 'Content-Length': bytes.length });
+    res.writeHead(type.startsWith('text/html') && !backendReady ? 503 : 200,
+      { ...headers, 'Content-Type': type, 'Content-Length': bytes.length });
     res.end(req.method === 'HEAD' ? undefined : bytes);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
@@ -227,30 +241,27 @@ start('Funções', denoExe, ['run', '--no-prompt', '--no-lock', '--cached-only',
     SGF_RECOVERY_CANONICAL: site.href, SGF_RECOVERY_URLS: recoveryUrls.join(','),
   });
 
-async function waitForService(name, port, path, expected) {
-  const deadline = Date.now() + 60000;
-  while (!stopping && Date.now() < deadline) {
+const backendChecks = [
+  [authPort, '/health', 200],
+  [restPort, '/calendar_events?select=id&limit=0', 200],
+  [cnesPort, '/api/cnes?cnes=2126486', 401],
+  [edgePort, '/access-auth', 405],
+  ...(captureMail ? [[mailpitPort, '/', 200]] : []),
+];
+async function checkBackend() {
+  const results = await Promise.all(backendChecks.map(async ([port, path, expected]) => {
     try {
-      const result = await fetch('http://127.0.0.1:' + port + path, { signal: AbortSignal.timeout(3000) });
-      await result.body?.cancel();
-      if (expected.includes(result.status)) return;
+      const response = await fetch('http://127.0.0.1:' + port + path, { signal: AbortSignal.timeout(2500) });
+      await response.body?.cancel();
+      return response.status === expected;
     } catch {
-      // O serviço pode estar inicializando.
+      return false;
     }
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-  throw Error(name + ' não respondeu à verificação de inicialização.');
+  }));
+  backendReady = results.every(Boolean);
+  if (!stopping) healthTimer = setTimeout(checkBackend, 5000);
 }
-try {
-  await Promise.all([
-    waitForService('Auth', authPort, '/health', [200]),
-    waitForService('PostgREST', restPort, '/calendar_events?select=id&limit=0', [200]),
-    waitForService('CNES', cnesPort, '/api/cnes?cnes=2126486', [401]),
-    waitForService('Funções', edgePort, '/access-auth', [405]),
-    ...(captureMail ? [waitForService('SMTP local', mailpitPort, '/', [200])] : []),
-  ]);
-  server.listen(port, '127.0.0.1', () => console.log('SGFS integrado em ' + local.origin + base));
-} catch (error) {
-  console.error(error.message);
-  stop(1);
-}
+server.listen(port, '127.0.0.1', () => {
+  console.log('SGFS integrado em ' + local.origin + base);
+  void checkBackend();
+});
