@@ -5,11 +5,11 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../assets/app.js', import.meta.url), 'utf8');
 const initialize = source.slice(source.indexOf('  async function initializeAuthSession()'), source.indexOf('  async function loadSession()'));
-function harness(hash, auth) {
+function harness(hash, auth, currentEnvironmentPath = '/') {
   const calls = [];
   const state = { session: null, profile: null, recoveryError: '' };
   const callbackParams = new URLSearchParams(hash);
-  const context = vm.createContext({ state, callbackParams, passwordCallback: ['recovery', 'invite'].includes(callbackParams.get('type')), callbackError: callbackParams.has('error'), client: { auth }, sessionStorage: { removeItem: key => calls.push(key) }, history: { replaceState: (...args) => calls.push(args) }, document: { title: 'SGF' }, window: { location: { pathname: '/' } }, loadSession: async () => calls.push('loadSession') });
+  const context = vm.createContext({ currentEnvironmentPath, state, callbackParams, passwordCallback: ['recovery', 'invite'].includes(callbackParams.get('type')), callbackError: callbackParams.has('error'), client: { auth }, sessionStorage: { removeItem: key => calls.push(key) }, history: { replaceState: (...args) => calls.push(args) }, document: { title: 'SGF' }, window: { location: { pathname: '/' } }, loadSession: async () => calls.push('loadSession') });
   vm.runInContext(initialize, context);
   return { context, state, calls, run: () => context.initializeAuthSession() };
 }
@@ -58,4 +58,13 @@ test('Auth client is constructed after state and callback bootstrap replaces imp
   assert.ok(source.indexOf('const state =') < source.indexOf('client = window.supabase'));
   assert.match(source, /detectSessionInUrl: !\(passwordCallback \|\| callbackError\)/);
   assert.match(source, /Promise\.allSettled\(\[initializeAuthSession\(\)/);
+});
+
+test('preserva o ambiente de treinamento ao remover o link de recuperação', async () => {
+  const path = '/SGF/?ambiente=treinamento';
+  const h = harness('type=recovery&access_token=fake&refresh_token=fake', {
+    setSession: async () => ({ data: { session: { user: { id: 'test-only' } } }, error: null }),
+  }, path);
+  await h.run();
+  assert.equal(h.calls.at(-2)[2], path);
 });

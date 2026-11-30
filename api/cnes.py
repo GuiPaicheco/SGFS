@@ -16,15 +16,13 @@ from cnes_service.parsers import LayoutError
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 # O gateway municipal usa loopback. Na Vercel, só a configuração dedicada é aceita.
-TRAINING = os.environ.get('VERCEL') == '1' or bool(os.environ.get('SGFS_TRAINING_SUPABASE_URL'))
-if TRAINING:
-    SUPABASE = os.environ.get('SGFS_TRAINING_SUPABASE_URL', '').rstrip('/')
-    if SUPABASE == 'https://ijhvbzomakbbxverqfqh.supabase.co' or not re.fullmatch(
-        r'https://[a-z0-9]{20}\.supabase\.co', SUPABASE
-    ):
-        SUPABASE = ''
-else:
-    SUPABASE = os.environ.get('SUPABASE_URL', '').rstrip('/')
+TRAINING = os.environ.get('VERCEL') == '1'
+TRAINING_SUPABASE = os.environ.get('SGFS_TRAINING_SUPABASE_URL', '').rstrip('/')
+if TRAINING_SUPABASE == 'https://ijhvbzomakbbxverqfqh.supabase.co' or not re.fullmatch(
+    r'https://[a-z0-9]{20}\.supabase\.co', TRAINING_SUPABASE
+):
+    TRAINING_SUPABASE = ''
+SUPABASE = os.environ.get('SUPABASE_URL', '').rstrip('/')
 CATALOG = json.loads((Path(__file__).resolve().parents[1] / 'config/rh-units.json').read_text(encoding='utf-8'))
 _cache = {}
 _gate = asyncio.Semaphore(2)
@@ -83,21 +81,30 @@ def training_unit(cnes):
 
 @app.get('/api/cnes')
 async def consult(request: Request, cnes: str):
+    return await consult_unit(request, cnes, TRAINING_SUPABASE if TRAINING else SUPABASE, TRAINING)
+
+
+@app.get('/api/cnes-treinamento')
+async def consult_training(request: Request, cnes: str):
+    return await consult_unit(request, cnes, TRAINING_SUPABASE, True)
+
+
+async def consult_unit(request: Request, cnes: str, backend: str, training: bool):
     if cnes not in {u['cnes'] for u in CATALOG}:
         raise HTTPException(422, 'Unidade não disponível no catálogo.')
     auth = request.headers.get('authorization', '')
     key = request.headers.get('apikey', '')
     if not auth.startswith('Bearer ') or not key:
         raise HTTPException(401, 'Sessão obrigatória.')
-    if not SUPABASE:
+    if not backend:
         raise HTTPException(503, 'Ambiente CNES indisponível.')
     try:
         async with httpx.AsyncClient(timeout=15, follow_redirects=False) as client:
             headers = {'Authorization': auth, 'apikey': key}
-            user = await client.get(SUPABASE + '/auth/v1/user', headers=headers)
+            user = await client.get(backend + '/auth/v1/user', headers=headers)
             if user.status_code != 200:
                 raise HTTPException(401, 'Sessão inválida.')
-            profile = await client.get(SUPABASE + '/rest/v1/profiles', headers=headers,
+            profile = await client.get(backend + '/rest/v1/profiles', headers=headers,
                 params={'id': 'eq.' + user.json()['id'], 'select': 'roles,disabled_at,must_change_password,institutional_cnes_unit_id'})
             rows = profile.json() if profile.status_code == 200 else []
             if not isinstance(rows, list) or len(rows) != 1:
@@ -105,7 +112,7 @@ async def consult(request: Request, cnes: str):
             p = rows[0]
             if 'administrador' not in p['roles'] or p['disabled_at'] or p['must_change_password'] or p['institutional_cnes_unit_id']:
                 raise HTTPException(403, 'Acesso exclusivo do Administrador.')
-        result = training_unit(cnes) if TRAINING else await collect_unit(cnes)
+        result = training_unit(cnes) if training else await collect_unit(cnes)
         # O consumidor exige completude e nunca transforma falha em lista vazia.
         if len(json.dumps(result).encode('utf-8')) > 3_800_000:
             raise HTTPException(413, 'Consulta excedeu o limite seguro. Nenhum cadastro alterado.')

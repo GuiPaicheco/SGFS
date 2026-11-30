@@ -2,8 +2,8 @@ globalThis.SGFSReleases = [
   {
     version: '1.1.2',
     changes: [
-      'Ambientes de Produção e Treinamento com sessões e registros separados.',
-      'Controle no rodapé para alternar entre ambientes.',
+      'Treinamento disponível no endereço municipal, com sessões e registros separados da Produção.',
+      'Controle no cabeçalho para alternar entre ambientes.',
       'Histórico de versões com as próximas melhorias planejadas.',
     ],
   },

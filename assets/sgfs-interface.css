@@ -214,7 +214,7 @@
 #unit-reset-form .field + .field { margin-top:.75rem; }
 .sgfs-info-dialog details {margin-block:.75rem;}
 .sgfs-info-dialog .actions {margin-top:1rem;}
-.sgfs-footer-links {display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;padding:.75rem;}
+.sgfs-footer-links {display:flex;flex-wrap:wrap;justify-content:flex-end;justify-self:end;gap:.75rem 1rem;padding:.5rem 0;}
 
 .rh-calendar-card .rh-calendar tbody td:first-child:not(.rh-col-full_name) {position:static;}
 .rh-calendar-card .rh-calendar thead th:first-child:not(.rh-col-full_name) {left:auto;}
@@ -223,7 +223,7 @@
 
 .rh-calendar-card .rh-calendar .rh-day {overflow-wrap:anywhere;white-space:normal;}
 
-.site-footer .environment-switch {
+.header-inner .environment-switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -234,16 +234,16 @@
   border: 0;
   border-radius: .5rem;
   background: transparent;
-  color: var(--muted);
+  color: var(--green-100);
   font: inherit;
   font-size: .75rem;
   cursor: pointer;
 }
 
-.environment-switch:hover { background: var(--green-50); }
-.environment-switch:focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; }
+.header-inner .environment-switch:hover { background: #ffffff12; }
+.environment-switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .environment-switch[aria-checked="false"] span:first-child,
-.environment-switch[aria-checked="true"] span:last-child { color: var(--green-900); font-weight: 650; }
+.environment-switch[aria-checked="true"] span:last-child { color: var(--surface); font-weight: 650; }
 
 .environment-switch-track {
   width: 2rem;
@@ -266,8 +266,10 @@
 
 .environment-switch[aria-checked="true"] .environment-switch-track { justify-content: flex-end; }
 
-.site-footer .environment-note {
-  max-width: 28rem;
+.environment-note {
+  padding: .25rem 1rem;
+  text-align: center;
+  background: var(--green-50);
   margin: 0;
   color: var(--muted);
   font-size: .75rem;

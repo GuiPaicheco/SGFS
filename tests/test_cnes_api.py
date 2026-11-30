@@ -26,6 +26,32 @@ class CnesTests(unittest.TestCase):
             self.assertEqual(client.get('/api/cnes?cnes=123').status_code, 422)
             self.assertEqual(client.get('/api/cnes?cnes=6305245').status_code, 401)
 
+    def test_municipal_training_cnes_uses_only_training_backend(self):
+        original = httpx.AsyncClient
+        hosts = []
+
+        def respond(request):
+            hosts.append(request.url.host)
+            if request.url.path.endswith('/user'):
+                return httpx.Response(200, json={'id': 'usuario-ficticio'})
+            return httpx.Response(200, json=[{
+                'roles': ['administrador'], 'disabled_at': None,
+                'must_change_password': False, 'institutional_cnes_unit_id': None,
+            }])
+
+        with patch('api.cnes.TRAINING_SUPABASE', 'https://treinamento.invalid'), patch(
+            'api.cnes.httpx.AsyncClient',
+            lambda **kwargs: original(transport=httpx.MockTransport(respond), **kwargs),
+        ), patch('api.cnes.collect_unit', new_callable=AsyncMock) as collect:
+            with TestClient(app) as client:
+                response = client.get('/api/cnes-treinamento?cnes=6305245', headers={
+                    'Authorization': 'Bearer FICTICIO', 'apikey': 'PUBLICA-FICTICIA',
+                })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(hosts, ['treinamento.invalid', 'treinamento.invalid'])
+        self.assertEqual(response.json()['metadados']['fonte'], 'Dados fictícios de treinamento')
+        collect.assert_not_awaited()
+
     def test_training_payload_has_only_the_fictitious_source(self):
         result = training_unit('6305245')
         self.assertEqual(result['cnes'], '6305245')

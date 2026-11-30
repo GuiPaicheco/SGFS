@@ -1,12 +1,22 @@
 (() => {
   'use strict';
 
-  const SUPABASE_URL = globalThis.SGFS_TRAINING_SUPABASE_URL || new URL("./backend", document.baseURI).href;
-  const SUPABASE_KEY = globalThis.SGFS_PUBLIC_KEY ?? '';
+  const training = globalThis.SGFS_ACTIVE_TRAINING === true;
+  const SUPABASE_URL = training ? globalThis.SGFS_TRAINING_SUPABASE_URL : new URL("./backend", document.baseURI).href;
+  const SUPABASE_KEY = (training ? globalThis.SGFS_TRAINING_PUBLIC_KEY : globalThis.SGFS_PUBLIC_KEY) ?? '';
+  const sessionStorage = training ? {
+    getItem: key => globalThis.sessionStorage.getItem('treinamento:' + key),
+    setItem: (key, value) => globalThis.sessionStorage.setItem('treinamento:' + key, value),
+    removeItem: key => globalThis.sessionStorage.removeItem('treinamento:' + key),
+  } : globalThis.sessionStorage;
+  const authReturnUrl = training && !globalThis.SGFS_PUBLIC_DEPLOYMENT
+    ? 'https://sgfsbetim.vercel.app/'
+    : window.location.origin + window.location.pathname;
+  const currentEnvironmentPath = window.location.pathname + (training && !globalThis.SGFS_PUBLIC_DEPLOYMENT ? '?ambiente=treinamento' : '');
   const RULE_START = '2025-12-02';
   const HOLIDAYS = new Set();
   const CALENDAR_EVENTS = new Map();
-  const LOGIN_COOLDOWN_KEY = 'sgf-login-cooldown-until';
+  const LOGIN_COOLDOWN_KEY = training ? 'treinamento:sgf-login-cooldown-until' : 'sgf-login-cooldown-until';
   let loginCooldownTimer = null;
   const readLoginCooldown = () => { try { return Number(globalThis.localStorage?.getItem(LOGIN_COOLDOWN_KEY) || 0); } catch { return 0; } };
   const writeLoginCooldown = value => { try { if (value) globalThis.localStorage?.setItem(LOGIN_COOLDOWN_KEY, String(value)); else globalThis.localStorage?.removeItem(LOGIN_COOLDOWN_KEY); } catch { /* O bloqueio principal permanece no servidor. */ } };
@@ -522,7 +532,7 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
   }
   async function recoverPassword(event) {
     event.preventDefault(); const button = event.submitter; button.disabled = true; button.textContent = 'Enviando…';
-    try { const response = await fetch(`${SUPABASE_URL}/functions/v1/access-auth`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY }, body: JSON.stringify({ action: 'recover', identifier: document.querySelector('#recover-identifier').value.trim(), redirectTo: `${window.location.origin}${window.location.pathname}` }) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(body.error || 'Não foi possível iniciar a recuperação.'); app.innerHTML = shell('Confira seu e-mail', 'Se houver uma conta vinculada ao identificador, enviaremos as instruções para redefinir a senha.', '<div class="actions"><button class="button button-primary" data-go="login">Voltar ao login</button></div>'); }
+    try { const response = await fetch(`${SUPABASE_URL}/functions/v1/access-auth`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY }, body: JSON.stringify({ action: 'recover', identifier: document.querySelector('#recover-identifier').value.trim(), redirectTo: authReturnUrl }) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(body.error || 'Não foi possível iniciar a recuperação.'); app.innerHTML = shell('Confira seu e-mail', 'Se houver uma conta vinculada ao identificador, enviaremos as instruções para redefinir a senha.', '<div class="actions"><button class="button button-primary" data-go="login">Voltar ao login</button></div>'); }
     catch (error) { showToast(error.message); button.disabled = false; button.textContent = 'Enviar instruções'; }
   }
   function renderSetPassword() {
@@ -542,7 +552,7 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
   async function saveNewPassword(button, password) {
     if (password.length < passwordMin(state.profile?.roles) || password.length > 72) return showToast(`A senha deve ter entre ${passwordMin(state.profile?.roles)} e 72 caracteres.`);
     button.disabled = true; button.textContent = 'Salvando…';
-    try { const { data, error: sessionError } = await client.auth.getSession(); if (sessionError) throw new Error('Não foi possível confirmar sua sessão. Confira a conexão e tente novamente.'); const session = data.session; if (!session || state.recoveryError) throw new Error('A sessão de recuperação não está disponível neste navegador. Solicite um novo e-mail.'); const response = await fetch(`${SUPABASE_URL}/functions/v1/access-auth`, { method: 'POST', headers: sessionHeaders(session), body: JSON.stringify({ action: 'change-password', password }) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(body.error || 'Não foi possível alterar a senha.'); await loadSession(); history.replaceState({}, document.title, window.location.pathname); showToast('Senha definida com sucesso.'); go(state.profile?.role ? accessHome(state.profile.role) : 'choose-access'); }
+    try { const { data, error: sessionError } = await client.auth.getSession(); if (sessionError) throw new Error('Não foi possível confirmar sua sessão. Confira a conexão e tente novamente.'); const session = data.session; if (!session || state.recoveryError) throw new Error('A sessão de recuperação não está disponível neste navegador. Solicite um novo e-mail.'); const response = await fetch(`${SUPABASE_URL}/functions/v1/access-auth`, { method: 'POST', headers: sessionHeaders(session), body: JSON.stringify({ action: 'change-password', password }) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(body.error || 'Não foi possível alterar a senha.'); await loadSession(); history.replaceState({}, document.title, currentEnvironmentPath); showToast('Senha definida com sucesso.'); go(state.profile?.role ? accessHome(state.profile.role) : 'choose-access'); }
     catch (error) { showToast(error.message); button.disabled = false; button.textContent = 'Salvar senha'; }
   }
   async function initializeAuthSession() {
@@ -563,7 +573,7 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
         return;
       } finally {
         callbackParams.delete('access_token'); callbackParams.delete('refresh_token');
-        history.replaceState({}, document.title, window.location.pathname);
+        history.replaceState({}, document.title, currentEnvironmentPath);
       }
     }
     await loadSession();
@@ -768,7 +778,7 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
   async function renderUnits(){
     const current=captureView();
     await SGFRhUnits.mount({app,esc,request:rhRequest,isCurrent:current,collect:async code=>{
-      const response=await fetch(new URL('api/cnes?cnes='+encodeURIComponent(code), document.baseURI),{headers:sessionHeaders(state.session)});
+      const response=await fetch(new URL((training && !globalThis.SGFS_PUBLIC_DEPLOYMENT ? 'api/cnes-treinamento' : 'api/cnes') + '?cnes='+encodeURIComponent(code), document.baseURI),{headers:sessionHeaders(state.session)});
       const body=await response.json().catch(()=>({}));if(!response.ok)throw Error(body.detail||'Não foi possível consultar o CNES. Nenhum cadastro alterado.');return body;
     },cnesRequest:async payload=>{
       const response=await fetch(SUPABASE_URL+'/functions/v1/manage-cnes',{method:'POST',headers:{...sessionHeaders(state.session),'x-sgf-role':'administrador'},body:JSON.stringify(payload)});
@@ -990,7 +1000,7 @@ app.innerHTML = shell('Histórico de ações', state.profile.role === 'administr
   async function reviewAccess(action, button) {
     const notes = document.querySelector('#access-review-notes').value.trim(); if (action === 'reject' && !notes) return showToast('Informe a justificativa da rejeição.');
     const roles = [...document.querySelectorAll('[name="access-role"]:checked')].map(input => input.value);
-    const payload = { action, id: state.selected.id, notes, roles, lotacao_id: document.querySelector('#access-location').value, scope_ids: roles.some(role => ['diretor', 'rh'].includes(role)) ? [...document.querySelectorAll('[name="access-scope"]:checked')].map(input => input.value) : [], redirectTo: `${window.location.origin}${window.location.pathname}` };
+    const payload = { action, id: state.selected.id, notes, roles, lotacao_id: document.querySelector('#access-location').value, scope_ids: roles.some(role => ['diretor', 'rh'].includes(role)) ? [...document.querySelectorAll('[name="access-scope"]:checked')].map(input => input.value) : [], redirectTo: authReturnUrl };
     if (action === 'approve' && !roles.length) return showToast('Selecione ao menos um acesso.'); if (action === 'approve' && state.selected.model_version !== 2 && !payload.lotacao_id) return showToast('Selecione a lotação CNES.');
     if (action === 'approve' && roles.some(role => ['diretor', 'rh'].includes(role)) && !payload.scope_ids.length) return showToast('Selecione ao menos uma lotação para RH/Diretor.');
     button.disabled = true; button.textContent = 'Salvando…';

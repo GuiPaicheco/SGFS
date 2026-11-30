@@ -8,15 +8,13 @@ const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const outputName = 'dist-municipal';
 const output = path.join(root, outputName);
 const training = process.argv.includes('--treinamento');
-const trainingUrl = training ? process.env.SGFS_TRAINING_SUPABASE_URL ?? '' : '';
+const trainingUrl = process.env.SGFS_TRAINING_SUPABASE_URL ?? '';
 if (trainingUrl && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(trainingUrl)
     || trainingUrl === 'https://ijhvbzomakbbxverqfqh.supabase.co')) {
   throw Error('Use o endereço HTTPS de um projeto Supabase dedicado ao treinamento.');
 }
-const trainingSite = training ? '' : process.env.SGFS_TRAINING_SITE_URL ?? '';
-if (trainingSite && new URL(trainingSite).href !== 'https://sgfsbetim.vercel.app/') {
-  throw Error('SGFS_TRAINING_SITE_URL deve apontar para https://sgfsbetim.vercel.app/.');
-}
+const trainingKey = process.env.SGFS_TRAINING_PUBLIC_KEY ?? '';
+if (Boolean(trainingUrl) !== Boolean(trainingKey)) throw Error('Configure juntos a URL e a chave publicável de treinamento.');
 const offline = process.argv.includes('--without-backend') || (training && !trainingUrl);
 const publicKey = offline ? '' : training ? process.env.SGFS_TRAINING_PUBLIC_KEY ?? '' : process.env.SGFS_MUNICIPAL_PUBLIC_KEY ?? '';
 const sdkFile = process.env.SGFS_BROWSER_SDK_FILE || path.join(root, 'assets/vendor/supabase.min.js');
@@ -29,11 +27,13 @@ function isPublishableKey(key) {
 if (!offline && !isPublishableKey(publicKey)) {
   throw Error('Configure ' + (training ? 'SGFS_TRAINING_PUBLIC_KEY' : 'SGFS_MUNICIPAL_PUBLIC_KEY') + ' com a chave pública do ambiente.');
 }
+if (trainingKey && !isPublishableKey(trainingKey)) throw Error('Use a chave publicável do Supabase de treinamento.');
 const sdk = await readFile(sdkFile);
 const clientConfig = [
   ['SGFS_PUBLIC_KEY', publicKey],
   ['SGFS_TRAINING_SUPABASE_URL', offline ? '' : trainingUrl],
-  ['SGFS_TRAINING_SITE_URL', trainingSite ? new URL(trainingSite).href : ''],
+  ['SGFS_TRAINING_PUBLIC_KEY', offline ? '' : trainingKey],
+  ['SGFS_PUBLIC_DEPLOYMENT', training],
 ].map(([key, value]) => 'globalThis.' + key + ' = ' + JSON.stringify(value) + ';\n').join('');
 if(path.dirname(output)!==root||path.basename(output)!==outputName)throw Error('Saída fora do projeto.');
 await rm(output,{recursive:true,force:true});
@@ -51,24 +51,19 @@ if (productionSite && (!['http:', 'https:'].includes(productionSite.protocol)
 }
 if (productionSite) productionSite.hash = 'sgfs-producao';
 const escapeAttribute = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
-const switchTarget = training ? productionSite.href : trainingSite;
-const environmentSwitch = switchTarget
+const environmentSwitch = training || (trainingUrl && !offline)
   ? `<button id="sgfs-environment-switch" class="environment-switch" type="button" role="switch"
-      aria-label="Ambiente de Treinamento" aria-checked="${training}" data-target="${escapeAttribute(switchTarget)}">
+      aria-label="Ambiente de Treinamento" aria-checked="${training}" data-production-url="${escapeAttribute(productionSite?.href || '')}">
       <span aria-hidden="true">Produção</span>
       <span class="environment-switch-track" aria-hidden="true"></span>
       <span aria-hidden="true">Treinamento</span>
     </button>`
   : '';
-const environmentNote = training
-  ? '<p class="environment-note">Use dados fictícios. Os registros de treinamento ficam separados dos registros oficiais.</p>'
-  : '';
-const allowedConnection = trainingUrl && !offline ? trainingUrl : trainingSite ? new URL(trainingSite).origin : '';
+
+const allowedConnection = !offline ? trainingUrl : '';
 const html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n')
   .replace("connect-src 'self'", "connect-src 'self'" + (allowedConnection ? ' ' + allowedConnection : ''))
-  .replace('<!-- sgfs-environment-note -->', environmentNote)
   .replace('<!-- sgfs-environment-switch -->', environmentSwitch);
-if (trainingUrl && !offline) await writeFile(path.join(output, 'treinamento.txt'), 'SGFS_TREINAMENTO');
 const moduleCache = new Map();
 async function readPublicAsset(file) {
   if (file === 'assets/sgfs-config.js') return clientConfig;

@@ -1,20 +1,39 @@
 (() => {
+  const publicDeployment = globalThis.SGFS_PUBLIC_DEPLOYMENT === true;
+  const trainingUrl = globalThis.SGFS_TRAINING_SUPABASE_URL;
+  const trainingKey = globalThis.SGFS_TRAINING_PUBLIC_KEY;
+  const canTrain = Boolean(trainingUrl && trainingKey);
+  const page = new URL(window.location.href);
+  const training = publicDeployment || (canTrain && page.searchParams.get('ambiente') === 'treinamento');
+  globalThis.SGFS_ACTIVE_TRAINING = training;
+
   const environmentSwitch = document.querySelector('#sgfs-environment-switch');
+  const trainingNote = document.querySelector('#sgfs-training-note');
+  if (trainingNote) trainingNote.hidden = !training;
+
+  const localDestination = new URL(page.pathname, page.origin);
+  const localTraining = new URL(localDestination);
+  localTraining.searchParams.set('ambiente', 'treinamento');
+
   let switching = false;
-  environmentSwitch?.addEventListener('click', () => {
-    switching = true;
-    window.location.assign(environmentSwitch.dataset.target);
-  });
+  if (environmentSwitch) {
+    environmentSwitch.setAttribute('aria-checked', String(training));
+    environmentSwitch.addEventListener('click', () => {
+      if (switching) return;
+      switching = true;
+      const target = publicDeployment
+        ? environmentSwitch.dataset.productionUrl
+        : training ? localDestination.href + '#sgfs-producao' : localTraining.href;
+      window.location.assign(target);
+    });
+  }
 
-  const trainingUrl = globalThis.SGFS_TRAINING_SITE_URL;
-  if (!trainingUrl) return;
+  if (training || !canTrain) return;
 
-  const healthUrl = new URL('saude', document.baseURI);
-  const markerUrl = new URL('treinamento.txt', trainingUrl);
-
-  const forceProduction = window.location.hash === '#sgfs-producao';
-
-  let consecutiveFailures = 0;
+  const healthUrl = new URL('saude', localDestination);
+  const trainingHealth = trainingUrl + '/rest/v1/calendar_events?select=id&limit=0';
+  const forceProduction = page.hash === '#sgfs-producao';
+  let failures = 0;
   const notice = document.createElement('p');
   notice.className = 'environment-notice';
   notice.setAttribute('role', 'status');
@@ -22,35 +41,34 @@
 
   async function check() {
     let healthy = false;
+    let gatewayReached = false;
     try {
       const response = await fetch(healthUrl, {
         cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(3000),
       });
-      healthy = response.ok && (await response.json()).status === 'operacional';
+      const { status } = await response.json();
+      healthy = response.ok && status === 'operacional';
+      gatewayReached = healthy || (response.status === 503 && status === 'indisponivel');
     } catch {
-      // A rede municipal ou o gateway pode estar indisponível.
+      // Aguarda a rede municipal se o próprio gateway não responder.
     }
 
-    if (healthy) {
-      consecutiveFailures = 0;
-      notice.remove();
-    } else {
-      consecutiveFailures += 1;
-      if (!notice.isConnected) document.querySelector('#app').before(notice);
-    }
+    failures = healthy || !gatewayReached ? 0 : failures + 1;
+    if (healthy) notice.remove();
+    else if (!notice.isConnected) document.querySelector('#app').before(notice);
 
-    if (!forceProduction && !switching && consecutiveFailures >= 2) {
+    if (!forceProduction && !switching && failures >= 2) {
       try {
-        const response = await fetch(markerUrl, {
+        const response = await fetch(trainingHealth, {
+          headers: { apikey: trainingKey },
           cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(3500),
         });
-        if (response.ok && (await response.text()) === 'SGFS_TREINAMENTO' && !forceProduction && !switching) {
-          // Descarta o caminho, parâmetros de recuperação e estado da página oficial.
-          window.location.replace(trainingUrl);
+        if (response.ok && !switching) {
+          window.location.replace(localTraining.href);
           return;
         }
       } catch {
-        // Sem acesso à nuvem, permanece na página atual e aguarda a rede.
+        // Sem internet, mantém o endereço atual.
       }
     }
     window.setTimeout(check, 10000);

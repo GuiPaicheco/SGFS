@@ -4,58 +4,75 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const code = await readFile(new URL('../assets/sgfs-contingencia.js', import.meta.url), 'utf8');
-const training = 'https://sgfsbetim.vercel.app/';
+const official = 'http://tecnologia/SGF/';
+const cloud = 'https://sgfsbetim.vercel.app/';
+const backend = 'https://abcdefghijklmnopqrst.supabase.co';
+const training = official + '?ambiente=treinamento';
 
-async function scenario(official, marker, trainingUrl = training, hash = '') {
+async function run({ url = official, publicDeployment = false, status = 200, cloudStatus = 200, click = false } = {}) {
+  const destinations = [];
   const calls = [];
-  const navigations = [];
   const timers = [];
-  const response = (ok, payload) => ({ ok, json: async () => payload, text: async () => payload });
-  const notice = { setAttribute() {}, remove() {} };
-  runInNewContext(code, {
-    SGFS_TRAINING_SITE_URL: trainingUrl,
+  let clickHandler;
+  const toggle = {
+    dataset: { productionUrl: official + '#sgfs-producao' },
+    addEventListener: (_, fn) => { clickHandler = fn; },
+    setAttribute() {},
+  };
+  const context = {
+    SGFS_PUBLIC_DEPLOYMENT: publicDeployment,
+    SGFS_TRAINING_SUPABASE_URL: backend,
+    SGFS_TRAINING_PUBLIC_KEY: 'sb_publishable_ficticio',
     document: {
-      baseURI: 'https://intranet.invalid/SGF/?token=oficial#sessao',
-      createElement: () => notice,
-      querySelector: selector => selector === '#app' ? { before: () => { notice.isConnected = true; } } : null,
+      createElement: () => ({ setAttribute() {}, remove() {} }),
+      querySelector: selector => ({
+        '#sgfs-environment-switch': toggle, '#app': { before() {} },
+      })[selector],
     },
-    fetch: async (url, init) => {
-      calls.push({ url: url.href, credentials: init.credentials });
-      if (url.origin === 'https://intranet.invalid') return response(official, { status: 'operacional' });
-      if (marker === undefined) throw Error('Sem internet');
-      return response(true, marker);
+    window: { setTimeout: fn => timers.push(fn), location: {
+      href: url, assign: value => destinations.push(value), replace: value => destinations.push(value),
+    } },
+    fetch: async (input, init) => {
+      const href = String(input);
+      calls.push({ href, credentials: init.credentials });
+      const result = href.startsWith(official) ? status : cloudStatus;
+      if (!result) throw Error('Sem rede');
+      return { status: result, ok: result === 200, json: async () => ({ status: result === 200 ? 'operacional' : 'indisponivel' }) };
     },
-    window: { setTimeout: fn => timers.push(fn), location: { hash, replace: url => navigations.push(url) } },
-    URL,
-    AbortSignal,
-  });
+    URL, AbortSignal,
+  };
+  runInNewContext(code, context);
+  if (click) clickHandler();
   await new Promise(setImmediate);
   await timers.shift()?.();
-  return { calls, navigations };
+  return { destinations, calls, training: context.SGFS_ACTIVE_TRAINING };
 }
 
-test('ambiente oficial funcional permanece na DAPS', async () => {
-  const result = await scenario(true, 'SGFS_TREINAMENTO');
-  assert.equal(result.calls.length, 2);
-  assert.ok(result.calls.every(call => call.url === 'https://intranet.invalid/SGF/saude'));
-  assert.deepEqual(result.navigations, []);
+test('contingência mantém o domínio municipal e descarta os parâmetros oficiais', async () => {
+  const result = await run({ url: official + '?token=ficticio#sessao', status: 503 });
+  assert.deepEqual(result.destinations, [training]);
+  assert.deepEqual(result.calls.at(-1), {
+    href: backend + '/rest/v1/calendar_events?select=id&limit=0', credentials: 'omit',
+  });
 });
 
-test('a troca abre a raiz do treinamento sem carregar a sessão da DAPS', async () => {
-  const result = await scenario(false, 'SGFS_TREINAMENTO');
-  assert.equal(result.calls.length, 3);
-  assert.deepEqual(result.calls.at(-1), { url: training + 'treinamento.txt', credentials: 'omit' });
-  assert.deepEqual(result.navigations, [training]);
+test('Produção saudável, forçada ou sem acesso à nuvem permanece no domínio municipal', async () => {
+  for (const options of [{}, { status: 0 }, { status: 503, cloudStatus: 0 }, { status: 503, url: official + '#sgfs-producao' }]) {
+    assert.deepEqual((await run(options)).destinations, []);
+  }
 });
 
-test('sem internet ou sem destino de treinamento a página permanece na DAPS', async () => {
-  assert.deepEqual((await scenario(false, undefined)).navigations, []);
-  assert.deepEqual((await scenario(false, 'outra página')).navigations, []);
-  assert.deepEqual(await scenario(false, 'SGFS_TREINAMENTO', ''), { calls: [], navigations: [] });
+test('o seletor municipal mantém o domínio nos dois sentidos', async () => {
+  assert.deepEqual((await run({ click: true })).destinations, [training]);
+  const result = await run({ url: training, click: true });
+  assert.equal(result.training, true);
+  assert.deepEqual(result.calls, []);
+  assert.deepEqual(result.destinations, [official + '#sgfs-producao']);
 });
 
-test('escolher Produção ignora a troca automática durante a visita', async () => {
-  const result = await scenario(false, 'SGFS_TREINAMENTO', training, '#sgfs-producao');
-  assert.equal(result.calls.length, 2);
-  assert.deepEqual(result.navigations, []);
+test('a publicação externa inicia em Treinamento e encaminha Produção à Prefeitura', async () => {
+  const result = await run({ url: cloud, publicDeployment: true, click: true });
+  assert.equal(result.training, true);
+  assert.deepEqual(result.calls, []);
+  assert.deepEqual(result.destinations, [official + '#sgfs-producao']);
 });

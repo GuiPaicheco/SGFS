@@ -17,16 +17,14 @@ O Supabase gerencia as contas de treinamento. O mesmo commit é compilado com `-
 - As gravações permanecem na base de treinamento. Use somente dados fictícios. O projeto não replica dados nem envia gravações para a Prefeitura.
 - Sem um projeto dedicado configurado, a publicação mostra o aviso de treinamento e informa a indisponibilidade da conexão.
 
-## Escolha manual do ambiente
+## Escolha manual e contingência
 
-O controle no rodapé abre a raiz do destino em outra origem, sem transportar dados do formulário nem credenciais. Selecionar **Produção** pausa a troca automática naquela visita, inclusive se o ambiente oficial estiver indisponível. Abra a URL oficial sem o fragmento `#sgfs-producao` em uma nova visita para voltar à troca automática.
+O seletor no cabeçalho alterna o backend dentro do endereço municipal. Em **Treinamento**, o Supabase dedicado fornece autenticação, banco e funções. A rota de CNES de treinamento valida a sessão no mesmo Supabase e fornece dados fictícios. Em **Produção**, o gateway e o PostgreSQL da DAPS atendem o sistema oficial. As sessões e os registros são independentes.
 
-Na Vercel, `SGFS_PRODUCTION_SITE_URL` permite ajustar o endereço da opção **Produção**. O padrão é `http://tecnologia/SGF/`. No servidor municipal, `SGFS_TRAINING_SITE_URL` configura o destino da opção **Treinamento** e habilita a contingência.
+Configure no gateway municipal `SGFS_TRAINING_SUPABASE_URL` e `SGFS_TRAINING_PUBLIC_KEY` com os mesmos valores da Vercel. O navegador e o gateway precisam de saída HTTPS ao projeto dedicado. Links de recuperação de contas de treinamento abrem a publicação na Vercel.
 
-## Contingência e retorno
+As publicações externas compiladas com `--treinamento` iniciam em Treinamento. Selecionar **Produção** abre `http://tecnologia/SGF/`. Configure `SGFS_PRODUCTION_SITE_URL` para ajustar esse destino.
 
-Configure `SGFS_TRAINING_SITE_URL=https://sgfsbetim.vercel.app/` no gateway municipal depois de validar login, calendário, gravação fictícia e API CNES no ambiente de treinamento. A página oficial consulta `saude` no gateway e verifica a disponibilidade da publicação de treinamento antes de navegar para ela. A troca abre outro endereço, com sessão própria. Oriente os usuários a voltarem pelo endereço oficial quando o serviço retornar.
+Se o gateway municipal responde, mas os serviços oficiais falham e o Supabase está acessível, o SGFS troca para Treinamento no próprio endereço municipal. Selecionar Produção pausa a troca automática na visita atual. Se o gateway inteiro cair, configure no proxy municipal uma página de erro com link explícito para o treinamento externo. Sem internet, o Supabase fica indisponível.
 
-Se a página oficial já estiver carregada, a verificação também detecta perda do gateway. Para novos acessos durante a queda do gateway, configure no proxy municipal uma página de erro com link para o treinamento. Uma queda completa da internet impede o acesso ao Supabase. Se a rede local e o PostgreSQL da DAPS permanecerem disponíveis, o SGFS oficial continua operando pela rede local. Integrações externas, como a consulta oficial ao DATASUS, dependem da conectividade de saída.
-
-Na homologação, simule indisponibilidade usando uma instalação isolada. Confirme que o navegador abre o treinamento sem transportar dados ou a sessão oficial e que o retorno ao endereço municipal volta a usar o banco da DAPS.
+Na homologação, confirme que a troca mantém o domínio municipal e que gravações fictícias e sessões de treinamento permanecem no Supabase.

@@ -22,7 +22,8 @@ const recoveryUrls = (process.env.SGFS_RECOVERY_URLS || '').split(',').map(value
   return alias.href;
 });
 const gateway = local.origin + base + 'backend';
-const trainingSite = process.env.SGFS_TRAINING_SITE_URL || '';
+const trainingUrl = process.env.SGFS_TRAINING_SUPABASE_URL || '';
+const trainingKey = process.env.SGFS_TRAINING_PUBLIC_KEY || '';
 const output = resolve(root, 'dist-municipal');
 const functions = [
   'access-auth', 'manage-rh', 'manage-cnes', 'manage-access', 'manage-catalogs',
@@ -65,7 +66,7 @@ const denoExe = required('SGFS_DENO_EXE');
 
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(SGFS_|GOTRUE_|PGRST_|SUPABASE_|DATABASE_URL$)/i.test(key)));
 const build = spawnSync(process.execPath, ['scripts/build-static.mjs'], {
-  cwd: root, stdio: 'inherit', env: { ...cleanEnv, SGFS_MUNICIPAL_PUBLIC_KEY: anonKey, SGFS_TRAINING_SITE_URL: trainingSite, ...(process.env.SGFS_BROWSER_SDK_FILE ? { SGFS_BROWSER_SDK_FILE: process.env.SGFS_BROWSER_SDK_FILE } : {}) },
+  cwd: root, stdio: 'inherit', env: { ...cleanEnv, SGFS_MUNICIPAL_PUBLIC_KEY: anonKey, SGFS_TRAINING_SUPABASE_URL: trainingUrl, SGFS_TRAINING_PUBLIC_KEY: trainingKey, ...(process.env.SGFS_BROWSER_SDK_FILE ? { SGFS_BROWSER_SDK_FILE: process.env.SGFS_BROWSER_SDK_FILE } : {}) },
 });
 if (build.status !== 0) throw Error('Falha ao compilar a interface municipal.');
 
@@ -100,7 +101,7 @@ const types = {
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png',
 };
 const headers = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'" + (trainingSite ? ' ' + new URL(trainingSite).origin : '') + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'" + (trainingUrl ? ' ' + trainingUrl : '') + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store',
 };
 function proxy(req, res, port, path) {
@@ -164,6 +165,7 @@ async function handle(req, res) {
     deny(res, 503, 'Ambiente oficial indisponível. A operação não foi encaminhada.');
     return;
   }
+  if (trainingUrl && path === 'api/cnes-treinamento') { proxy(req, res, cnesPort, '/api/cnes-treinamento' + url.search); return; }
   if(!await authorizeSession(req,res,url,path))return;
   if (path.startsWith('backend/auth/v1/')) {
     const endpoint = path.slice('backend/auth/v1'.length);
@@ -184,7 +186,7 @@ async function handle(req, res) {
   if (!file.startsWith(output + sep) || !type) { res.writeHead(404).end(); return; }
   try {
     const bytes = await readFile(file);
-    res.writeHead(type.startsWith('text/html') && !backendReady ? 503 : 200,
+    res.writeHead(type.startsWith('text/html') && !backendReady && !(trainingUrl && url.searchParams.get('ambiente') === 'treinamento') ? 503 : 200,
       { ...headers, 'Content-Type': type, 'Content-Length': bytes.length });
     res.end(req.method === 'HEAD' ? undefined : bytes);
   } catch (error) {
@@ -228,7 +230,7 @@ start('PostgREST', restExe, [], {
   PGRST_JWT_SECRET: secret, PGRST_OPENAPI_MODE: 'disabled',
 });
 start('CNES', pythonExe, ['-m', 'uvicorn', 'api.cnes:app', '--host', '127.0.0.1', '--port', String(cnesPort)], {
-  SUPABASE_URL: gateway, PYTHONDONTWRITEBYTECODE: '1',
+  SUPABASE_URL: gateway, SGFS_TRAINING_SUPABASE_URL: trainingUrl, PYTHONDONTWRITEBYTECODE: '1',
 });
 
 start('Funções', denoExe, ['run', '--no-prompt', '--no-lock', '--cached-only',
