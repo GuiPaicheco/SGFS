@@ -182,10 +182,13 @@
   .footer-copy { font-size:.67rem; }
   .site-footer { padding:1rem; }
 }
+@media screen and (max-width:560px) {
+  .header-inner .brand-copy { flex:1 0 calc(100% - 108px); }
+  .header-inner>#home-action { margin-left:0; }
+  .header-inner .environment-switch { margin-left:auto; gap:.375rem; padding-inline:.375rem; }
+}
 @media screen and (max-width:420px) {
-  .brand-copy { flex:1 1 150px; }
   .brand-copy span { max-width:210px; }
-  .header-inner>#home-action { margin-left:auto; }
   .header-inner>.button { margin-top:.1rem; }
   .auth-main { padding:1.5rem 1.1rem; }
   .auth-form .field-heading { gap:.5rem; }
