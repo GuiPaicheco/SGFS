@@ -32,7 +32,7 @@ const environmentNotice = process.argv.includes('--homologacao')
   ? `<aside class="environment-notice" aria-label="Aviso de ambiente">
     <strong>Ambiente de homologação.</strong>
     Os dados deste ambiente não serão salvos no sistema oficial.
-    O novo endereço é <a href="http://tecnologia/SGFS/">http://tecnologia/SGFS/</a>.
+    O novo endereço é <a href="http://tecnologia/SGF/">http://tecnologia/SGF/</a>.
   </aside>`
   : '';
 const html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n')
