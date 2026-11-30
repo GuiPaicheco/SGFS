@@ -240,7 +240,8 @@
   cursor: pointer;
 }
 
-.header-inner .environment-switch:hover { background: #ffffff12; }
+.header-inner .environment-switch:disabled { opacity: .65; cursor: default; }
+.header-inner .environment-switch:not(:disabled):hover { background: #ffffff12; }
 .environment-switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .environment-switch[aria-checked="false"] span:first-child,
 .environment-switch[aria-checked="true"] span:last-child { color: var(--surface); font-weight: 650; }

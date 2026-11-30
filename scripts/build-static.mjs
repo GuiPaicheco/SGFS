@@ -51,14 +51,13 @@ if (productionSite && (!['http:', 'https:'].includes(productionSite.protocol)
 }
 if (productionSite) productionSite.hash = 'sgfs-producao';
 const escapeAttribute = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
-const environmentSwitch = training || (trainingUrl && !offline)
-  ? `<button id="sgfs-environment-switch" class="environment-switch" type="button" role="switch"
-      aria-label="Ambiente de Treinamento" aria-checked="${training}" data-production-url="${escapeAttribute(productionSite?.href || '')}">
+const trainingAvailable = Boolean(trainingUrl && !offline);
+const environmentSwitch = `<button id="sgfs-environment-switch" class="environment-switch" type="button" role="switch"
+      aria-label="Ambiente de Treinamento" aria-checked="${training}" ${!training && !trainingAvailable ? 'disabled title="Treinamento ainda não configurado"' : ''} data-production-url="${escapeAttribute(productionSite?.href || '')}">
       <span aria-hidden="true">Produção</span>
       <span class="environment-switch-track" aria-hidden="true"></span>
       <span aria-hidden="true">Treinamento</span>
-    </button>`
-  : '';
+    </button>`;
 
 const allowedConnection = !offline ? trainingUrl : '';
 const html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n')
