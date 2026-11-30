@@ -15,6 +15,9 @@ if (trainingUrl && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(trainingUrl)
 }
 const trainingKey = process.env.SGFS_TRAINING_PUBLIC_KEY ?? '';
 if (Boolean(trainingUrl) !== Boolean(trainingKey)) throw Error('Configure juntos a URL e a chave publicável de treinamento.');
+if (training && process.env.VERCEL_ENV === 'production' && !trainingUrl) {
+  throw Error('Configure o Supabase de treinamento antes de publicar no domínio principal.');
+}
 const offline = process.argv.includes('--without-backend') || (training && !trainingUrl);
 const publicKey = offline ? '' : training ? process.env.SGFS_TRAINING_PUBLIC_KEY ?? '' : process.env.SGFS_MUNICIPAL_PUBLIC_KEY ?? '';
 const sdkFile = path.join(root, 'assets/vendor/supabase.min.js');
