@@ -65,8 +65,8 @@ const pythonExe = required('SGFS_PYTHON_EXE');
 const denoExe = required('SGFS_DENO_EXE');
 
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(SGFS_|GOTRUE_|PGRST_|SUPABASE_|DATABASE_URL$)/i.test(key)));
-const build = spawnSync(process.execPath, ['scripts/build-static.mjs'], {
-  cwd: root, stdio: 'inherit', env: { ...cleanEnv, SGFS_MUNICIPAL_PUBLIC_KEY: anonKey, SGFS_TRAINING_SUPABASE_URL: trainingUrl, SGFS_TRAINING_PUBLIC_KEY: trainingKey },
+const build = spawnSync(process.execPath, ['scripts/build-static.mjs', ...(trainingUrl ? ['--treinamento'] : [])], {
+  cwd: root, stdio: 'inherit', env: { ...cleanEnv, SGFS_MUNICIPAL_PUBLIC_KEY: anonKey, SGFS_TRAINING_SUPABASE_URL: trainingUrl, SGFS_TRAINING_PUBLIC_KEY: trainingKey, SGFS_PRODUCTION_SITE_URL: process.env.SGFS_PRODUCTION_SITE_URL },
 });
 if (build.status !== 0) throw Error('Falha ao compilar a interface municipal.');
 
@@ -156,6 +156,11 @@ async function handle(req, res) {
   if (url.pathname === base.slice(0, -1)) { res.writeHead(302, { Location: base }).end(); return; }
   if (!url.pathname.startsWith(base)) { res.writeHead(404).end(); return; }
   const path = url.pathname.slice(base.length);
+  if (path === 'configuracao' && req.method === 'GET') {
+    res.writeHead(200, { ...headers, 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ gateway: 'sgfs', publicKey: anonKey }));
+    return;
+  }
   if (path === 'saude' && req.method === 'GET') {
     res.writeHead(backendReady ? 200 : 503, { ...headers, 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: backendReady ? 'operacional' : 'indisponivel' }));

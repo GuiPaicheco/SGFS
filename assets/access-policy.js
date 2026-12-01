@@ -14,6 +14,7 @@
   routes.administrador.add('cnes-import');
   routes.administrador.add('rh-accounts');
   routes.administrador.add('rh-calendar');
+  routes.administrador.add('admin-panel');
   routes.rh.add('rh-launch');
   routes.rh.add('choose-operator');
   routes.rh.add('rh-workspace');

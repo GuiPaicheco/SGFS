@@ -54,3 +54,17 @@ O RH deve conferir normas e assentamentos fora do CNES. Dúvidas de acesso vão 
 A Administração precisa incorporar os profissionais, autorizar operadores e cadastrar feriados antes dos lançamentos. A limpeza de 23/10/2026 foi uma ação excepcional autorizada; não é uma rotina do produto.
 
 Exemplos, capturas e treinamentos de fluxos anteriores são históricos e não devem orientar o uso atual.
+
+## Painel Admin
+
+Entre com o perfil Administrador e confirme o ambiente no topo do painel.
+Em Avisos programados, defina título, texto, público e horários de Brasília.
+Use Pré-visualizar, Salvar rascunho ou Publicar. Use Retirar para encerrar um
+aviso antes do prazo. O intervalo inclui o começo e termina na hora final.
+A página atualiza os avisos em segundo plano a cada 15 segundos.
+
+Em Status do sistema, use Verificar agora para consultar a API em uso. O CNES
+mostra Sem verificação até uma consulta real nessa visita. Em Histórico
+administrativo, filtre por período e ação. A lista mostra apenas eventos
+gravados, com data, responsável e referência disponíveis. Em Links e
+orientações, atualize o manual, o suporte e a mensagem da entrada.

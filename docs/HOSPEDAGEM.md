@@ -29,24 +29,27 @@ Se a página municipal está aberta, duas falhas na verificação do gateway e u
 
 Na homologação, confirme que a troca mantém o domínio municipal e que gravações fictícias e sessões de treinamento permanecem no Supabase.
 
-## Publicação por cópia de arquivos
+## Vercel e publicação por cópia de arquivos
 
-Quando o acesso ao Columbia for limitado à pasta compartilhada, configure
-`SGFS_TRAINING_SUPABASE_URL` e `SGFS_TRAINING_PUBLIC_KEY` em um terminal local
-e execute `node scripts/build-static.mjs --treinamento-estatico`.
-Copie apenas o conteúdo de `dist-municipal` para a pasta publicada. Esse pacote
-inicia em Treinamento e não oferece a troca para Produção no mesmo endereço.
-O Supabase atende login, dados e funções. O CNES de treinamento usa a API HTTPS
-da Vercel, que precisa estar publicada com este código. A API aceita a origem
-`http://tecnologia` ou `https://tecnologia` e exige sessão de administrador.
+Use `node scripts/build-static.mjs --treinamento` com os mesmos valores públicos
+de `SGFS_TRAINING_SUPABASE_URL`, `SGFS_TRAINING_PUBLIC_KEY` e, se configurado,
+`SGFS_PRODUCTION_SITE_URL`. A Vercel publica `dist-municipal`. Para o ZIP, copie
+essa mesma saída, incluindo index.html, logo.png e assets. O modo legado
+`--treinamento-estatico` gera os mesmos arquivos com a configuração preenchida.
 
-No console do navegador (F12), filtre por `[SGFS]` para ver o ambiente ativo e,
-ao consultar o CNES, a origem da API, o status HTTP e se a resposta era válida.
-Os logs não incluem credenciais nem dados de funcionários. Token de Produção
-não é enviado ao serviço de Treinamento. Sem acesso à internet, as operações
-que dependem do ambiente de Treinamento ficam indisponíveis.
+O pacote consulta `configuracao` no próprio endereço. Uma resposta válida do
+gateway seleciona Produção. Sem gateway, o pacote inicia em Treinamento.
+A chave publicável municipal vem do gateway em tempo de execução. No endereço
+municipal estático, o CNES de treinamento usa a API HTTPS da Vercel e exige
+sessão de administrador. O host oficial precisa constar nas origens CORS
+autorizadas dessa API.
 
-Quando o gateway municipal estiver disponível, publique a versão integrada
-para habilitar a Produção no DAPS e o seletor. A contingência tenta Treinamento
-após duas falhas da verificação de saúde, se a página estiver aberta e o
-Supabase estiver acessível. O pacote estático não exige execução no Columbia.
+No console (F12), filtre por `[SGFS]` para ver o ambiente e o resultado das
+consultas ao CNES. Senhas, tokens e registros de funcionários ficam fora do log.
+
+## Painel Admin
+
+Aplique a nova migração do Painel Admin no banco de Treinamento antes de
+publicar a interface e valide com uma conta de teste. Quando o gateway municipal
+estiver disponível, aplique a mesma migração no DAPS e valide em Produção.
+Os avisos, as orientações e o histórico são independentes em cada banco.

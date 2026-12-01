@@ -289,3 +289,8 @@
 .sgfs-version-history details { border-top: 1px solid var(--line); padding-top: .625rem; }
 .sgfs-version-history summary { color: var(--green-800); font-weight: 650; cursor: pointer; }
 .sgfs-version-history summary:focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; }
+
+#sgfs-site-content[hidden] { display: none; }
+#sgfs-site-content .sgfs-admin-notice { margin-block: .6rem; }
+.sgfs-admin-notice p { white-space: pre-line; overflow-wrap: anywhere; }
+#sgfs-admin-history p { overflow-wrap: anywhere; }

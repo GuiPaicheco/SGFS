@@ -9,7 +9,7 @@ const cloud = 'https://sgfsbetim.vercel.app/';
 const backend = 'https://abcdefghijklmnopqrst.supabase.co';
 const training = official + '?ambiente=treinamento';
 
-async function run({ url = official, publicDeployment = false, status = 200, cloudStatus = 200, click = false } = {}) {
+async function run({ url = official, publicDeployment = false, status = 200, cloudStatus = 200, click = false, discover = false, gateway = false } = {}) {
   const destinations = [];
   const calls = [];
   const timers = [];
@@ -20,10 +20,12 @@ async function run({ url = official, publicDeployment = false, status = 200, clo
   };
   const context = {
     SGFS_PUBLIC_DEPLOYMENT: publicDeployment,
+    SGFS_DISCOVER_GATEWAY: discover,
     SGFS_PRODUCTION_SITE_URL: official + '#sgfs-producao',
     SGFS_TRAINING_SUPABASE_URL: backend,
     SGFS_TRAINING_PUBLIC_KEY: 'sb_publishable_ficticio',
     document: {
+      baseURI: url,
       createElement: () => ({ setAttribute() {}, remove() {} }),
       querySelector: selector => ({
         '#sgfs-environment-switch': toggle, '#app': { before() {} },
@@ -35,17 +37,22 @@ async function run({ url = official, publicDeployment = false, status = 200, clo
     fetch: async (input, init) => {
       const href = String(input);
       calls.push({ href, credentials: init.credentials });
+      if (href.endsWith('/configuracao')) return {
+        ok: gateway, headers: new Headers({'content-type':'application/json'}),
+        json: async () => ({ gateway:'sgfs', publicKey:'chave-publica-municipal' }),
+      };
       const result = href.startsWith(official) ? status : cloudStatus;
       if (!result) throw Error('Sem rede');
       return { status: result, ok: result === 200, json: async () => ({ status: result === 200 ? 'operacional' : 'indisponivel' }) };
     },
-    URL, AbortSignal,
+    URL, AbortSignal, Headers,
   };
   runInNewContext(code, context);
+  await context.SGFS_BOOTSTRAP;
   if (click) clickHandler();
   await new Promise(setImmediate);
   await timers.shift()?.();
-  return { destinations, calls, training: context.SGFS_ACTIVE_TRAINING };
+  return { destinations, calls, training: context.SGFS_ACTIVE_TRAINING, publicKey: context.SGFS_PUBLIC_KEY, disabled: toggle.disabled };
 }
 
 test('contingência mantém o domínio municipal e descarta os parâmetros oficiais', async () => {
@@ -79,4 +86,14 @@ test('a publicação externa inicia em Treinamento e encaminha Produção à Pre
 
 test('contingência troca para Treinamento se o gateway não responder e a nuvem estiver acessível', async () => {
   assert.deepEqual((await run({ status: 0 })).destinations, [training]);
+});
+
+test('o mesmo pacote escolhe Treinamento na pasta e Produção com gateway municipal', async () => {
+  const staticSite = await run({ publicDeployment:true, discover:true });
+  assert.equal(staticSite.training, true);
+  assert.equal(staticSite.disabled, true);
+  const municipal = await run({ publicDeployment:true, discover:true, gateway:true });
+  assert.equal(municipal.training, false);
+  assert.equal(municipal.publicKey, 'chave-publica-municipal');
+  assert.equal(municipal.disabled, false);
 });

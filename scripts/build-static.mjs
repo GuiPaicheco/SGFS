@@ -33,7 +33,7 @@ if (!offline && !isPublishableKey(publicKey)) {
 }
 if (trainingKey && !isPublishableKey(trainingKey)) throw Error('Use a chave publicável do Supabase de treinamento.');
 const sdk = await readFile(sdkFile);
-const productionSite = training && !staticTraining
+const productionSite = training
   ? new URL(process.env.SGFS_PRODUCTION_SITE_URL || 'http://tecnologia/SGF/')
   : null;
 if (productionSite && (!['http:', 'https:'].includes(productionSite.protocol)
@@ -47,7 +47,8 @@ const clientConfig = [
   ['SGFS_TRAINING_SUPABASE_URL', offline ? '' : trainingUrl],
   ['SGFS_TRAINING_PUBLIC_KEY', offline ? '' : trainingKey],
   ['SGFS_PUBLIC_DEPLOYMENT', training],
-  ['SGFS_TRAINING_CNES_ORIGIN', staticTraining ? trainingCnesOrigin : ''],
+  ['SGFS_DISCOVER_GATEWAY', training],
+  ['SGFS_TRAINING_CNES_ORIGIN', training ? trainingCnesOrigin : ''],
   ['SGFS_PRODUCTION_SITE_URL', productionSite?.href || ''],
 ].map(([key, value]) => 'globalThis.' + key + ' = ' + JSON.stringify(value) + ';\n').join('');
 if(path.dirname(output)!==root||path.basename(output)!==outputName)throw Error('Saída fora do projeto.');
@@ -57,7 +58,7 @@ for (const name of ['logo.png']) {
   await copyFile(path.join(root, name), path.join(output, name));
 }
 let html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n');
-if (staticTraining) html = html.replace('https://*.supabase.co;', 'https://*.supabase.co ' + trainingCnesOrigin + ';');
+if (training) html = html.replace('https://*.supabase.co;', 'https://*.supabase.co ' + trainingCnesOrigin + ';');
 const moduleCache = new Map();
 async function readPublicAsset(file) {
   if (file === 'assets/vendor/supabase.min.js') return sdk;

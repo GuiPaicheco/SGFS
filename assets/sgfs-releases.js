@@ -1,5 +1,13 @@
 globalThis.SGFSReleases = [
   {
+    version: '1.2.0',
+    changes: [
+      'Painel Admin com avisos programados, status do sistema e links de orientação.',
+      'Histórico administrativo consultado diretamente dos eventos gravados.',
+      'Mesmo pacote público na Vercel e na publicação por cópia de arquivos.',
+    ],
+  },
+  {
     version: '1.1.2',
     changes: [
       'Treinamento disponível no endereço municipal, com sessões e registros separados da Produção.',

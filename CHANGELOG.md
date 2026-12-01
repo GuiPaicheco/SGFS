@@ -1,5 +1,11 @@
 # Alterações do SGFS
 
+## 1.2.0
+
+- Painel Admin com avisos programados, orientações e estado da API.
+- Histórico administrativo a partir dos eventos persistidos.
+- Pacote público compartilhado entre Vercel e publicação por cópia de arquivos.
+
 ## 25/11/2026 — Distribuição integrada em PostgreSQL
 
 - Gateway Node.js coordena Auth, PostgREST, funções Deno e a API CNES.

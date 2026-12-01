@@ -1,5 +1,7 @@
-(() => {
+(async () => {
   'use strict';
+
+  if (globalThis.SGFS_BOOTSTRAP) await globalThis.SGFS_BOOTSTRAP;
 
   const training = globalThis.SGFS_ACTIVE_TRAINING === true;
   const SUPABASE_URL = training ? globalThis.SGFS_TRAINING_SUPABASE_URL : new URL("./backend", document.baseURI).href;
@@ -9,7 +11,7 @@
     setItem: (key, value) => globalThis.sessionStorage.setItem('treinamento:' + key, value),
     removeItem: key => globalThis.sessionStorage.removeItem('treinamento:' + key),
   } : globalThis.sessionStorage;
-  const trainingCnesOrigin = training ? globalThis.SGFS_TRAINING_CNES_ORIGIN : '';
+  const trainingCnesOrigin = training && globalThis.SGFS_PUBLIC_DEPLOYMENT ? globalThis.SGFS_TRAINING_CNES_ORIGIN : '';
   const authReturnUrl = training && (!globalThis.SGFS_PUBLIC_DEPLOYMENT || trainingCnesOrigin)
     ? 'https://sgfsbetim.vercel.app/'
     : window.location.origin + window.location.pathname;
@@ -171,7 +173,7 @@
   }
   function catalogTabs() {
     const items = [['catalogs', 'Servidores e lotações'], ['inclusions', 'Pendências funcionais']];
-    if (state.profile?.role === 'administrador') items.push(['profiles', 'Usuários e acessos'], ['calendar-admin', 'Feriados'], ['cnes-import', 'Conferência CNES'], ['rh-accounts', 'Contas RH e operadores'], ['rh-calendar', 'Calendário RH']);
+    if (state.profile?.role === 'administrador') items.push(['admin-panel', 'Painel Admin'], ['profiles', 'Usuários e acessos'], ['calendar-admin', 'Feriados'], ['cnes-import', 'Conferência CNES'], ['rh-accounts', 'Contas RH e operadores'], ['rh-calendar', 'Calendário RH']);
     return `<nav class="catalog-tabs" aria-label="Seções de cadastros">${items.map(([route, label]) => `<button type="button" class="button button-secondary" data-go="${route}" ${state.route === route ? 'aria-current="page"' : ''}>${label}</button>`).join('')}</nav>`;
   }
   function renderWorkspaceNav() {
@@ -776,6 +778,70 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
     if(!response.ok){const error=new Error(body.error||'Não foi possível acessar o RH.');error.code=body.code;throw error;}
     return body;
   }
+  let lastCnesCheck;
+  let siteRequest = 0;
+  let siteSession;
+  let siteData = {};
+  const siteContent = document.querySelector('#sgfs-site-content');
+  function drawSiteContent() {
+    if (siteContent && globalThis.SGFSAdminPanel) {
+      globalThis.SGFSAdminPanel.renderSite(siteContent, siteData, esc, ['home','login'].includes(state.route));
+    }
+  }
+  async function refreshSiteContent() {
+    if (!siteContent || !SUPABASE_KEY) return;
+    const version = ++siteRequest;
+    const token = state.session?.access_token;
+    async function readContent(bearer) {
+      const headers = {apikey: SUPABASE_KEY, 'Content-Type': 'application/json'};
+      if (bearer) headers.Authorization = 'Bearer ' + bearer;
+      return fetch(SUPABASE_URL + '/rest/v1/rpc/sgfs_site_content', {
+        method: 'POST', headers, body: '{}', signal: AbortSignal.timeout(5000), cache: 'no-store',
+      });
+    }
+    try {
+      let response = await readContent(token);
+      if (!response.ok && token) response = await readContent();
+      if (!response.ok) throw Error('Conteúdo indisponível');
+      const content = await response.json();
+      if (version === siteRequest && token === state.session?.access_token) {
+        siteData = content;
+        drawSiteContent();
+      }
+    } catch {
+      if (version === siteRequest) { siteData = {}; drawSiteContent(); }
+    }
+  }
+
+  function renderAdminPanel() {
+    if (state.profile?.role !== 'administrador' || !state.session) return go('home');
+    void globalThis.SGFSAdminPanel.mount({
+      app, esc, shell, current: captureView(), api: SUPABASE_URL,
+      environment: training ? 'Treinamento' : 'Produção (Prefeitura)',
+      cnesStatus: () => lastCnesCheck, refreshSite: refreshSiteContent,
+      request: async (operation, payload = {}) => {
+        const {data, error} = await client.rpc('sgfs_admin_panel', {operation, payload});
+        if (error) throw error;
+        return data;
+      },
+      verify: async () => {
+        const options = {signal: AbortSignal.timeout(5000), cache: 'no-store'};
+        try {
+          if (!training) {
+            const result = await fetch(new URL('saude', document.baseURI), options);
+            return result.ok && (await result.json()).status === 'operacional';
+          }
+          const probes = await Promise.all(['/auth/v1/health','/rest/v1/calendar_events?select=id&limit=0'].map(
+            path => fetch(SUPABASE_URL + path, {...options, headers: {apikey: SUPABASE_KEY}, redirect: 'error'})
+          ));
+          return probes.every(response => response.ok);
+        } catch { return false; }
+      },
+    });
+  }
+
+  if (siteContent) window.setInterval(refreshSiteContent, 15000);
+
   async function renderUnits(){
     const current=captureView();
     await SGFRhUnits.mount({app,esc,request:rhRequest,isCurrent:current,collect:async code=>{
@@ -790,11 +856,13 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
           redirect: 'error',
         });
       } catch {
+        lastCnesCheck = {label:'Indisponível',time:Date.now()};
         console.warn('[SGFS] CNES indisponível', diagnostic);
         throw Error('Não foi possível conectar à API do CNES. Nenhum cadastro alterado.');
       }
       const body = await response.json().catch(() => null);
       const ok = response.ok && body?.metadados;
+      lastCnesCheck = {label:ok ? 'Operacional' : 'Falhou (HTTP ' + response.status + ')',time:Date.now()};
       (ok ? console.info : console.warn)('[SGFS] CNES', {...diagnostic, status:response.status, respostaValida:Boolean(ok)});
       if (!ok) throw Error(body?.detail || 'Não foi possível consultar o CNES. Nenhum cadastro alterado.');
       return body;
@@ -1504,7 +1572,7 @@ function updateSessionNotices() {
   setTimeout(()=>window.SGFSLegal.announceRelease(Boolean(state.session)),0);
  }
 }
-function render() { state.route = SGFAccessPolicy.resolve(state.route,state.profile?.role,Boolean(state.session),state.profile?.must_change_password); if(state.session && state.activeContext?.institutional) state.route = ['choose-operator','rh-workspace','rh-launch'].includes(state.route) ? state.route : 'rh-workspace'; if (state.session && state.profile?.must_change_password && !['set-password', 'change-password'].includes(state.route)) state.route = 'change-password'; if (state.session && state.profile && !state.profile.role && !['set-password', 'change-password', 'choose-access'].includes(state.route)) state.route = 'choose-access'; if (['types', 'identity', 'rules', 'dates', 'confirm', 'receipt'].includes(state.route) && (!state.session || state.profile?.role !== 'servidor')) state.route = state.session ? 'choose-access' : 'login'; if (!client) { app.innerHTML = globalThis.SGFS_PUBLIC_KEY ? shell('Não foi possível iniciar o SGFS', 'A biblioteca de conexão não foi carregada. Confira sua conexão e atualize a página.', '') : shell('SGFS indisponível', 'A conexão com o ambiente ainda não está configurada.', ''); return; } sessionAction.classList.toggle('hidden', !state.session); renderHeaderUser(); renderWorkspaceNav(); if(globalThis.SGFSLegal)updateSessionNotices(); ({ 'rh-launch': renderRhLaunch, 'rh-calendar': renderRhCalendar, 'rh-accounts': renderUnits, 'choose-operator': renderRhWorkspace, 'rh-workspace': renderRhWorkspace, 'cnes-import': renderUnits, home: renderHome, quick: renderQuick, 'quick-result': renderQuickResult, types: renderTypes, identity: renderIdentity, rules: renderRules, dates: renderDates, confirm: renderConfirm, receipt: renderReceipt, 'employee-dashboard': renderEmployeeDashboard, 'employee-detail': renderEmployeeDetail, login: renderLogin, 'choose-access': renderAccessChoice, 'access-request': renderAccessRequest, 'recover-password': renderRecoverPassword, 'set-password': renderSetPassword, 'change-password': renderChangePassword, dashboard: renderDashboard, notifications: renderNotifications, 'audit-history': renderAuditHistory, scale: renderScale, 'access-requests': renderAccessRequests, 'access-request-detail': renderAccessRequestDetail, profiles: renderProfiles, 'profile-detail': renderProfileDetail, 'profile-create': renderProfileCreate, catalogs: renderCatalogs, organization: renderOrganization, 'bond-resources': renderBondResources, 'rejection-catalog': renderReasonCatalog, 'calendar-admin': renderCalendarAdmin, 'location-detail': renderLocationDetail, 'reference-detail': renderReferenceDetail, 'employee-registry-detail': renderEmployeeRegistryDetail, inclusions: renderInclusions, 'inclusion-detail': renderInclusionDetail, detail: renderDetail }[state.route] || renderHome)(); app.focus({ preventScroll: true }); }
+function render() { state.route = SGFAccessPolicy.resolve(state.route,state.profile?.role,Boolean(state.session),state.profile?.must_change_password); if(state.session && state.activeContext?.institutional) state.route = ['choose-operator','rh-workspace','rh-launch'].includes(state.route) ? state.route : 'rh-workspace'; if (state.session && state.profile?.must_change_password && !['set-password', 'change-password'].includes(state.route)) state.route = 'change-password'; if (state.session && state.profile && !state.profile.role && !['set-password', 'change-password', 'choose-access'].includes(state.route)) state.route = 'choose-access'; if (['types', 'identity', 'rules', 'dates', 'confirm', 'receipt'].includes(state.route) && (!state.session || state.profile?.role !== 'servidor')) state.route = state.session ? 'choose-access' : 'login'; if (!client) { app.innerHTML = globalThis.SGFS_PUBLIC_KEY ? shell('Não foi possível iniciar o SGFS', 'A biblioteca de conexão não foi carregada. Confira sua conexão e atualize a página.', '') : shell('SGFS indisponível', 'A conexão com o ambiente ainda não está configurada.', ''); return; } sessionAction.classList.toggle('hidden', !state.session); renderHeaderUser(); renderWorkspaceNav(); if(globalThis.SGFSLegal)updateSessionNotices(); if(siteSession !== (state.session?.access_token || null)){siteSession=state.session?.access_token || null;siteData={};void refreshSiteContent();} drawSiteContent(); ({ 'admin-panel': renderAdminPanel, 'rh-launch': renderRhLaunch, 'rh-calendar': renderRhCalendar, 'rh-accounts': renderUnits, 'choose-operator': renderRhWorkspace, 'rh-workspace': renderRhWorkspace, 'cnes-import': renderUnits, home: renderHome, quick: renderQuick, 'quick-result': renderQuickResult, types: renderTypes, identity: renderIdentity, rules: renderRules, dates: renderDates, confirm: renderConfirm, receipt: renderReceipt, 'employee-dashboard': renderEmployeeDashboard, 'employee-detail': renderEmployeeDetail, login: renderLogin, 'choose-access': renderAccessChoice, 'access-request': renderAccessRequest, 'recover-password': renderRecoverPassword, 'set-password': renderSetPassword, 'change-password': renderChangePassword, dashboard: renderDashboard, notifications: renderNotifications, 'audit-history': renderAuditHistory, scale: renderScale, 'access-requests': renderAccessRequests, 'access-request-detail': renderAccessRequestDetail, profiles: renderProfiles, 'profile-detail': renderProfileDetail, 'profile-create': renderProfileCreate, catalogs: renderCatalogs, organization: renderOrganization, 'bond-resources': renderBondResources, 'rejection-catalog': renderReasonCatalog, 'calendar-admin': renderCalendarAdmin, 'location-detail': renderLocationDetail, 'reference-detail': renderReferenceDetail, 'employee-registry-detail': renderEmployeeRegistryDetail, inclusions: renderInclusions, 'inclusion-detail': renderInclusionDetail, detail: renderDetail }[state.route] || renderHome)(); app.focus({ preventScroll: true }); }
 
   document.addEventListener('click', async event => {
     if(!controlAllowed(event.target)) { event.preventDefault(); return showToast('Ação indisponível para o perfil ativo.'); }

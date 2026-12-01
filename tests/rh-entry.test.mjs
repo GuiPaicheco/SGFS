@@ -30,7 +30,7 @@ test('rota Lançar Férias despacha a tela correta no RH institucional',()=>{
  const body=source.slice(start,end);
  for(const institutional of [true]){
   let launches=0,home=0;const role=institutional?'rh':'administrador';
-  const context={state:{route:'rh-launch',session:{},profile:{role},activeContext:{institutional}},SGFAccessPolicy:{resolve:r=>r},client:{},sessionAction:{classList:{toggle(){}}},renderHeaderUser(){},renderWorkspaceNav(){},app:{focus(){}},renderRhLaunch(){launches++;},renderHome(){home++;}};
+  const context={state:{route:'rh-launch',session:{},profile:{role},activeContext:{institutional}},SGFAccessPolicy:{resolve:r=>r},client:{},sessionAction:{classList:{toggle(){}}},renderHeaderUser(){},renderWorkspaceNav(){},siteSession:null,drawSiteContent(){},app:{focus(){}},renderRhLaunch(){launches++;},renderHome(){home++;}};
   for(const name of body.matchAll(/:\s*(render\w+)/g))if(!context[name[1]])context[name[1]]=()=>{};
   vm.runInNewContext(body+';render();',context);assert.equal(launches,1);assert.equal(home,0);
  }
