@@ -173,7 +173,7 @@
   }
   function catalogTabs() {
     const items = [['catalogs', 'Servidores e lotações'], ['inclusions', 'Pendências funcionais']];
-    if (state.profile?.role === 'administrador') items.push(['admin-panel', 'Painel Admin'], ['profiles', 'Usuários e acessos'], ['calendar-admin', 'Feriados'], ['cnes-import', 'Conferência CNES'], ['rh-accounts', 'Contas RH e operadores'], ['rh-calendar', 'Calendário RH']);
+    if (state.profile?.role === 'administrador') items.push(['profiles', 'Usuários e acessos'], ['calendar-admin', 'Feriados'], ['cnes-import', 'Conferência CNES'], ['rh-accounts', 'Contas RH e operadores'], ['rh-calendar', 'Calendário RH']);
     return `<nav class="catalog-tabs" aria-label="Seções de cadastros">${items.map(([route, label]) => `<button type="button" class="button button-secondary" data-go="${route}" ${state.route === route ? 'aria-current="page"' : ''}>${label}</button>`).join('')}</nav>`;
   }
   function renderWorkspaceNav() {
@@ -184,7 +184,7 @@
     if(state.activeContext?.institutional){workspaceNav.innerHTML=[['rh-workspace','Calendário da Unidade'],['rh-launch','Férias e Cadastros']].map(([route,label])=>`<button type="button" data-go="${route}" ${state.route===route?'aria-current="page"':''}>${label}</button>`).join('');return;}
     const employee = state.profile?.role === 'servidor';
     const items = state.profile?.role === 'administrador'
-      ? [['rh-calendar', 'Calendário da Unidade'], ['rh-accounts', 'Cadastro das unidades'], ['calendar-admin', 'Feriados']]
+      ? [['rh-calendar', 'Calendário da Unidade'], ['rh-accounts', 'Cadastro das unidades'], ['calendar-admin', 'Feriados'], ['admin-panel', 'Painel Admin']]
       : employee ? [['employee-dashboard', 'Registros anteriores'], ['quick', 'Simular']]
       : [['dashboard', 'Registros anteriores'], ['scale', 'Escala anterior'], ['audit-history', 'Histórico']];
     workspaceNav.innerHTML = `${state.accessContexts.length > 1 ? `<button type="button" data-go="choose-access" class="access-switch">${accessLabel(state.profile.role)} · ${esc(state.activeContext?.cnes_code || state.activeContext?.lotacao_name || 'Geral')} ▾</button>` : ''}${items.map(([route, label]) => `<button type="button" data-go="${route}" ${route === 'catalogs' ? ['catalogs', 'inclusions', 'inclusion-detail', 'profiles', 'profile-detail', 'employee-registry-detail', 'location-detail', 'reference-detail', 'calendar-admin', 'profile-create'].includes(state.route) ? 'aria-current="page"' : '' : state.route === route ? 'aria-current="page"' : ''}>${label}</button>`).join('')}`;

@@ -1,5 +1,11 @@
 # Alterações do SGFS
 
+## 1.2.1
+
+- Painel Admin disponível no menu principal da Administração.
+- Histórico de versões e novidades agrupados por tema.
+- Cartão da Simulação Rápida identificado como Funcionário.
+
 ## 1.2.0
 
 - Painel Admin com avisos programados, orientações e estado da API.

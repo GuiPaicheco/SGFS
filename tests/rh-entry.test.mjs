@@ -42,4 +42,6 @@ test('abas ocultas antes de identificar operador e lançamento ausente no admini
  assert.equal(nav('rh',false).html,'');assert.equal(nav('rh',false).hidden,true);
  assert.match(nav('rh',true).html,/Férias e Cadastros/);assert.equal(nav('rh',true).hidden,false);
  assert.doesNotMatch(nav('administrador',false).html,/Lançar Férias|rh-launch/);
+ assert.match(nav('administrador',false).html,/data-go="admin-panel"[^>]*>Painel Admin/);
+ assert.doesNotMatch(nav('rh',true).html,/data-go="admin-panel"/);
 });

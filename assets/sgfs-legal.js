@@ -112,23 +112,22 @@ function showVersions(onlyCurrent=false){
  if(!releases?.length)return false;
  const modal=dialog(onlyCurrent?'Novidades da versão':'Histórico de versões');
  modal.classList.add('sgfs-version-history');
- const list=items=>{
+ const sections=groups=>groups.map(({title,items})=>{
+  const section=element('section');
   const changes=element('ul');
   changes.append(...items.map(change=>element('li',change)));
-  return changes;
- };
+  section.append(element('h4',title),changes);
+  return section;
+ });
  const [current,...previous]=releases;
- modal.append(element('h3','Versão '+current.version+(onlyCurrent?'':' · Atual')),list(current.changes));
+ modal.append(element('h3','Versão '+current.version+(onlyCurrent?'':' · Atual')),...sections(current.groups));
  if(!onlyCurrent&&previous.length){
   modal.append(element('h3','Versões anteriores'));
   for(const entry of previous){
    const disclosure=element('details');
-   disclosure.append(element('summary','Versão '+entry.version),list(entry.changes));
+   disclosure.append(element('summary','Versão '+entry.version),...sections(entry.groups));
    modal.append(disclosure);
   }
- }
- if(!onlyCurrent&&root.SGFSRoadmap?.length){
-  modal.append(element('h3','Futuras atualizações'),list(root.SGFSRoadmap));
  }
  const close=button('Fechar');close.onclick=()=>modal.close();modal.append(close);modal.showModal();
  return true;
