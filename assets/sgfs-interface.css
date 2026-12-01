@@ -381,7 +381,8 @@
 }
 @supports (appearance: base-select) {
   #access-identifier, #access-identifier::picker(select) { appearance: base-select; }
-  #access-identifier::picker-icon { color: #236047; }
+  #access-identifier { display: flex; align-items: center; gap: .75rem; }
+  #access-identifier::picker-icon { margin-inline-start: auto; flex: none; color: #236047; }
   #access-identifier::picker(select) {
     max-height: min(52dvh, 22rem);
     margin-block: .25rem;
