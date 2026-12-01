@@ -1,5 +1,11 @@
 # Alterações do SGFS
 
+## 1.2.3
+
+- Modelos editáveis de avisos e ação para retirar a orientação da entrada.
+- Faixa de avisos abaixo do cabeçalho e seletor de unidades atualizado.
+- Corrige o botão de fechar avisos e orientações.
+
 ## 1.2.2
 
 - Avisos imediatos e indicação do estado de exibição dos avisos programados.

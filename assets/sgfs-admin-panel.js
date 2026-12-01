@@ -11,7 +11,7 @@ globalThis.SGFSAdminPanel = (() => {
     } catch { return ''; }
   };
 
-  function renderSite(container, data, esc, entry, home = false) {
+  function renderSite(container, data, esc, entry, compact = false) {
     const guidance = data.guidance ?? {};
     const manual = httpsUrl(guidance.manual_url);
     container.innerHTML = (data.notices ?? []).map(notice =>
@@ -22,16 +22,24 @@ globalThis.SGFSAdminPanel = (() => {
         (guidance.support ? '<p>Suporte: ' + esc(guidance.support) + '</p>' : '') +
         (manual ? '<a href="' + esc(manual) + '">Manual do SGFS</a>' : '') + '</section>' : '');
     container.hidden = !container.innerHTML;
-    if (!home || container.hidden) return;
+    if (!compact || container.hidden) return;
     const content = container.innerHTML;
     const title = (data.notices ?? [])[0]?.title || 'Orientações do SGFS';
-    container.innerHTML = '<div class="sgfs-home-notice"><strong>' + esc(title) +
+    container.innerHTML = '<div class="sgfs-home-notice"><span class="sgfs-notice-icon" aria-hidden="true">!</span><strong>' + esc(title) +
       '</strong><button type="button" class="text-button">Ver avisos e orientações</button></div>' +
       '<dialog aria-label="Avisos e orientações">' + content +
-      '<form method="dialog"><button class="button button-secondary">Fechar</button></form></dialog>';
+      '<button type="button" class="button button-secondary" data-close-notice>Fechar</button></dialog>';
     const dialog = container.querySelector('dialog');
     container.querySelector('.sgfs-home-notice button').onclick = () => dialog.showModal();
+    dialog.querySelector('[data-close-notice]').onclick = () => dialog.close();
   }
+
+  const noticeTemplates = [
+    {title:'Aviso! Sistema em manutenção', message:'O sistema está em manutenção. Por favor, tente acessar novamente mais tarde.'},
+    {title:'Sistema com instabilidade', message:'O sistema está apresentando instabilidade. Favor acessar mais tarde.'},
+    {title:'Manutenção programada', message:'Haverá uma manutenção no período informado neste aviso.'},
+    {title:'Sistema normalizado', message:'O acesso ao sistema foi restabelecido. Você já pode retomar suas atividades.'},
+  ];
 
   const services = ['API-CNES','Servidor PMB','Servidor Vercel','Banco Supabase','Banco PostgreSQL'];
   const statusLabels = { up:'Operacional', down:'Indisponível', unknown:'Sem verificação' };
@@ -52,12 +60,16 @@ globalThis.SGFSAdminPanel = (() => {
     let cursor;
     let historyGeneration = 0;
     let filter = {};
-    const guidance = overview.guidance ?? {};
+    let guidance = overview.guidance ?? {};
     const offset = (Date.parse(overview.server_time) || Date.now()) - Date.now();
     app.innerHTML = shell('Painel Admin', environment, `
       <section class="card"><h2>Avisos programados</h2>
         <div id="sgfs-admin-notices"></div>
         <form class="form-grid" id="sgfs-admin-notice-form">
+          <label class="field-full">Modelo de aviso<select class="control" id="sgfs-admin-template">
+            <option value="">Escolha para preencher título e mensagem</option>
+            ${noticeTemplates.map((template, index) => `<option value="${index}">${esc(template.title)}</option>`).join('')}
+          </select></label>
           <label>Título<input class="control" name="title" maxlength="120" required></label>
           <label>Público<select class="control" name="audience"><option value="all">Todos</option><option value="authenticated">Usuários autenticados</option></select></label>
           <label class="field-full"><input type="checkbox" name="immediate"> Exibir Imediatamente</label>
@@ -96,7 +108,10 @@ globalThis.SGFSAdminPanel = (() => {
           <label>Manual (HTTPS)<input class="control" type="url" name="manual_url" maxlength="600" value="${esc(guidance.manual_url)}"></label>
           <label>Contato de suporte<input class="control" name="support" maxlength="200" value="${esc(guidance.support)}"></label>
           <label class="field-full">Orientação na entrada<textarea class="control" name="guidance" maxlength="500">${esc(guidance.guidance)}</textarea></label>
-          <div class="actions"><button class="button button-primary">Salvar orientações</button></div>
+          <div class="actions field-full">
+            <button class="button button-primary">Salvar orientações</button>
+            <button type="button" class="button button-secondary" id="sgfs-admin-remove-guidance">Retirar mensagem</button>
+          </div>
           <p class="field-full" id="sgfs-admin-guidance-result" role="status"></p>
         </form>
       </section>`);
@@ -139,6 +154,13 @@ globalThis.SGFSAdminPanel = (() => {
     drawNotices();
     choose(null);
     find('new').onclick = () => choose(null);
+    find('template').onchange = event => {
+      const model = noticeTemplates[event.target.value];
+      if (!model) return;
+      fields.namedItem('title').value = model.title;
+      fields.namedItem('message').value = model.message;
+      find('preview-content').replaceChildren();
+    };
     find('preview').onclick = () => {
       if (!form.reportValidity()) return;
       const data = Object.fromEntries(new FormData(form));
@@ -181,19 +203,31 @@ globalThis.SGFSAdminPanel = (() => {
       void changeNotice('save_notice', {...data, immediate: immediate.checked, id: selected?.id, status: event.submitter.value}, event.submitter);
     };
     const guidanceForm = find('guidance');
-    guidanceForm.onsubmit = async event => {
-      event.preventDefault();
-      const update = Object.fromEntries(new FormData(guidanceForm));
+    const guidanceSave = guidanceForm.querySelector('button[type="submit"],button:not([type])');
+    const guidanceRemove = find('remove-guidance');
+    guidanceRemove.disabled = !guidance.guidance;
+    async function saveGuidance(update, remove = false) {
       const result = find('guidance-result');
       if (update.manual_url && !httpsUrl(update.manual_url)) { result.textContent = 'Use um endereço HTTPS válido.'; return; }
-      const button = guidanceForm.querySelector('button');
-      button.disabled = true;
+      guidanceSave.disabled = guidanceRemove.disabled = true;
       try {
-        await request('save_guidance', update);
-        if (current()) { result.textContent = 'Orientações atualizadas.'; refreshSite(); void loadHistory(); }
-      } catch { if (current()) result.textContent = 'Não foi possível salvar as orientações.'; }
-      finally { button.disabled = false; }
+        guidance = await request('save_guidance', update);
+        if (!current()) return;
+        if (remove) guidanceForm.elements.namedItem('guidance').value = '';
+        result.textContent = remove ? 'Mensagem retirada.' : 'Orientações atualizadas.';
+        refreshSite();
+        void loadHistory();
+      } catch { if (current()) result.textContent = 'Não foi possível atualizar as orientações.'; }
+      finally {
+        guidanceSave.disabled = false;
+        guidanceRemove.disabled = !guidance.guidance;
+      }
+    }
+    guidanceForm.onsubmit = event => {
+      event.preventDefault();
+      void saveGuidance(Object.fromEntries(new FormData(guidanceForm)));
     };
+    guidanceRemove.onclick = () => void saveGuidance({...guidance, guidance: ''}, true);
 
     const history = find('history');
     const more = find('more');

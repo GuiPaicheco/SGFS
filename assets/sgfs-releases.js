@@ -1,5 +1,19 @@
 globalThis.SGFSReleases = [
   {
+    version: '1.2.3',
+    groups: [
+      { title: 'Novas funcionalidades', items: [
+        'Modelos editáveis para avisos e opção de retirar a orientação da tela de entrada.',
+      ] },
+      { title: 'Alterações de aparência', items: [
+        'Faixa de avisos abaixo do cabeçalho e seletor de unidades mais legível.',
+      ] },
+      { title: 'Correções', items: [
+        'O botão Fechar encerra a janela de avisos e orientações.',
+      ] },
+    ],
+  },
+  {
     version: '1.2.2',
     groups: [
       { title: 'Novas funcionalidades', items: [

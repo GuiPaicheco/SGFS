@@ -352,3 +352,45 @@
   #sgfs-site-content dialog { width: min(92vw, 650px); max-height: 85dvh; overflow: auto; }
   #sgfs-site-content dialog::backdrop { background: #102d2380; }
 }
+
+@media screen {
+  #sgfs-site-content { flex: 0 0 auto; padding-block: .3rem; }
+  .sgfs-home-notice {
+    justify-content: center;
+    padding: .3rem .65rem;
+    border-color: #e7bb69;
+    border-radius: .45rem;
+    background: #fff6e1;
+    color: #67440f;
+  }
+  .sgfs-home-notice .text-button { color: #205742; }
+  .sgfs-notice-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    background: #815615;
+    color: #fff;
+    font-size: .8rem;
+    font-weight: 800;
+  }
+  .auth-form select.control { padding-inline: .9rem; color: #163b2c; font-weight: 600; }
+  .auth-form .password-field .control { padding-inline-start: .9rem; }
+}
+@supports (appearance: base-select) {
+  #access-identifier, #access-identifier::picker(select) { appearance: base-select; }
+  #access-identifier::picker-icon { color: #236047; }
+  #access-identifier::picker(select) {
+    max-height: min(52dvh, 22rem);
+    margin-block: .25rem;
+    border: 1px solid #c1d1c7;
+    border-radius: .75rem;
+    background: #fff;
+    box-shadow: 0 12px 30px #163b2c24;
+  }
+  #access-identifier option { padding: .55rem .85rem; color: #163b2c; }
+  #access-identifier option:checked { background: #e3f0e7; font-weight: 700; }
+  #access-identifier option:hover, #access-identifier option:focus-visible { background: #edf5f0; }
+}

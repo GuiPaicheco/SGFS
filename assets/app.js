@@ -786,7 +786,7 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
   function drawSiteContent() {
     if (siteContent && globalThis.SGFSAdminPanel && !siteContent.querySelector('dialog[open]')) {
       globalThis.SGFSAdminPanel.renderSite(siteContent, siteData, esc,
-        ['home','login'].includes(state.route), state.route === 'home');
+        ['home','login'].includes(state.route), true);
     }
   }
   async function refreshSiteContent() {

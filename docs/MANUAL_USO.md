@@ -59,7 +59,7 @@ Exemplos, capturas e treinamentos de fluxos anteriores são históricos e não d
 
 Entre com o perfil Administrador e confirme o ambiente no topo do painel.
 Em Avisos programados, defina título, texto, público e horários de Brasília.
-Use Pré-visualizar, Salvar rascunho ou Publicar. Use Retirar para encerrar um
+Escolha um modelo para preencher e editar o texto. Use Pré-visualizar, Salvar rascunho ou Publicar. Use Retirar para encerrar um
 aviso antes do prazo. O intervalo inclui o começo e termina na hora final.
 Marque Exibir Imediatamente para exibir sem horário final, até retirar o aviso.
 A página verifica as próximas transições e atualiza os avisos em segundo plano.
@@ -70,4 +70,4 @@ conseguiu verificar o serviço. O CNES verifica a resposta da API no ambiente
 ativo. O banco da Prefeitura é verificado pelo gateway municipal. Em Histórico
 administrativo, filtre por período e ação. A lista mostra apenas eventos
 gravados, com data, responsável e referência disponíveis. Em Links e
-orientações, atualize o manual, o suporte e a mensagem da entrada.
+orientações, atualize o manual, o suporte e a mensagem da entrada. Use Retirar mensagem para apagar só a orientação e manter o manual e o contato de suporte.
