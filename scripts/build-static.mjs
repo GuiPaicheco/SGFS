@@ -62,7 +62,8 @@ if (training) html = html.replace('https://*.supabase.co;', 'https://*.supabase.
 const moduleCache = new Map();
 async function readPublicAsset(file) {
   if (file === 'assets/vendor/supabase.min.js') return sdk;
-  return readFile(path.join(root, file));
+  const bytes = await readFile(path.join(root, file));
+  return file.startsWith('assets/vendor/') ? bytes.toString('utf8').replace(/\r\n/g, '\n') : bytes;
 }
 const publicAsset=name=>versionModuleAsset(name,readPublicAsset,moduleCache);
 await writeFile(path.join(output,'index.html'),await versionPublicAssets(html,publicAsset), 'utf8');
@@ -75,6 +76,6 @@ for (const entry of await readdir(path.join(root, 'assets'), { withFileTypes: tr
   }
 }
 await mkdir(path.join(output,'assets','vendor'),{recursive:true});
-for(const name of ['pdf.mjs','pdf.worker.mjs','pdfjs-LICENSE','exceljs.min.js','exceljs-LICENSE','jspdf.umd.min.js','jspdf-LICENSE','jspdf.plugin.autotable.min.js','jspdf-autotable-LICENSE','supabase-LICENSE'])await copyFile(path.join(root,'assets','vendor',name),path.join(output,'assets','vendor',name));
+for(const name of ['pdf.mjs','pdf.worker.mjs','pdfjs-LICENSE','exceljs.min.js','exceljs-LICENSE','jspdf.umd.min.js','jspdf-LICENSE','jspdf.plugin.autotable.min.js','jspdf-autotable-LICENSE','supabase-LICENSE'])await writeFile(path.join(output,'assets','vendor',name),await readPublicAsset('assets/vendor/'+name));
 await writeFile(path.join(output,'assets','vendor','supabase.min.js'), sdk);
 console.log('Site estático gerado em ' + outputName + '; documentos, SQL e funções não são publicados.');
