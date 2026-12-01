@@ -1,5 +1,11 @@
 # Alterações do SGFS
 
+## 1.2.4
+
+- Gestão de avisos por estado e biblioteca de modelos por administrador.
+- Avisos públicos e retirada de Links e orientações.
+- Auditoria administrativa com descrição legível, contexto e filtros por tipo e responsável.
+
 ## 1.2.3
 
 - Modelos editáveis de avisos e ação para retirar a orientação da entrada.

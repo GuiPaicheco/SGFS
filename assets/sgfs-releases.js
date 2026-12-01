@@ -1,5 +1,19 @@
 globalThis.SGFSReleases = [
   {
+    version: '1.2.4',
+    groups: [
+      { title: 'Novas funcionalidades', items: [
+        'Cada administrador pode salvar, editar e reutilizar seus próprios modelos de aviso.',
+        'O histórico administrativo ganhou filtros por tipo de registro e responsável.',
+      ] },
+      { title: 'Alterações de aparência', items: [
+        'O painel separa os avisos no ar, agendados, rascunhos e encerrados.',
+        'A auditoria apresenta ações em linguagem clara e reúne as referências técnicas nos detalhes.',
+        'Os avisos publicados aparecem para todos e substituem as orientações permanentes da entrada.',
+      ] },
+    ],
+  },
+  {
     version: '1.2.3',
     groups: [
       { title: 'Novas funcionalidades', items: [

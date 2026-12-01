@@ -58,16 +58,25 @@ Exemplos, capturas e treinamentos de fluxos anteriores são históricos e não d
 ## Painel Admin
 
 Entre com o perfil Administrador e confirme o ambiente no topo do painel.
-Em Avisos programados, defina título, texto, público e horários de Brasília.
-Escolha um modelo para preencher e editar o texto. Use Pré-visualizar, Salvar rascunho ou Publicar. Use Retirar para encerrar um
-aviso antes do prazo. O intervalo inclui o começo e termina na hora final.
-Marque Exibir Imediatamente para exibir sem horário final, até retirar o aviso.
-A página verifica as próximas transições e atualiza os avisos em segundo plano.
+A seção Em exibição agora lista os avisos que aparecem no site. Os agendados,
+rascunhos e encerrados ficam em grupos separados.
+
+Em Escrever novo aviso, digite o texto ou aplique um modelo pronto. O modelo
+preenche só o título e a mensagem, que podem ser editados antes de publicar.
+Use Gerenciar meus modelos para criar, editar ou arquivar textos reutilizáveis
+do seu acesso. Editar ou arquivar um modelo mantém os avisos já publicados.
+
+Defina início e fim no horário de Brasília ou marque Exibir imediatamente.
+Todos os avisos publicados ficam disponíveis antes e depois do login.
+Use Retirar aviso para encerrar um aviso no ar. Os avisos restritos antigos
+ficam fora da faixa pública e podem ser revisados antes de nova publicação.
 
 Em Status do sistema, use Verificar agora. Verde indica que o serviço respondeu,
 vermelho indica que a verificação falhou e cinza indica que o navegador não
 conseguiu verificar o serviço. O CNES verifica a resposta da API no ambiente
-ativo. O banco da Prefeitura é verificado pelo gateway municipal. Em Histórico
-administrativo, filtre por período e ação. A lista mostra apenas eventos
-gravados, com data, responsável e referência disponíveis. Em Links e
-orientações, atualize o manual, o suporte e a mensagem da entrada. Use Retirar mensagem para apagar só a orientação e manter o manual e o contato de suporte.
+ativo. O banco da Prefeitura é verificado pelo gateway municipal.
+
+Em Histórico administrativo, filtre por período, ação ou responsável. A
+consulta abre em Ações operacionais. Selecione Ciência dos termos ou Todos os
+registros para consultar os aceites. Abra Referências de auditoria para ver o
+código da ação e os identificadores disponíveis no registro original.
