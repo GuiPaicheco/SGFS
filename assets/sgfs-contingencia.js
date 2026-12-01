@@ -15,6 +15,7 @@
   const localTraining = new URL(localDestination);
   localTraining.searchParams.set('ambiente', 'treinamento');
 
+  console.info('[SGFS] Ambiente ativo', training ? 'Treinamento' : 'Produção (Prefeitura)');
   let switching = false;
   if (environmentSwitch) {
     environmentSwitch.setAttribute('aria-checked', String(training));
@@ -43,19 +44,17 @@
 
   async function check() {
     let healthy = false;
-    let gatewayReached = false;
     try {
       const response = await fetch(healthUrl, {
         cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(3000),
       });
       const { status } = await response.json();
       healthy = response.ok && status === 'operacional';
-      gatewayReached = healthy || (response.status === 503 && status === 'indisponivel');
     } catch {
-      // Aguarda a rede municipal se o próprio gateway não responder.
+      // A nuvem será testada após duas falhas, inclusive se o gateway não responder.
     }
 
-    failures = healthy || !gatewayReached ? 0 : failures + 1;
+    failures = healthy ? 0 : failures + 1;
     if (healthy) notice.remove();
     else if (!notice.isConnected) document.querySelector('#app').before(notice);
 

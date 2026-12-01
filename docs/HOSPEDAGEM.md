@@ -25,6 +25,28 @@ Configure no gateway municipal `SGFS_TRAINING_SUPABASE_URL` e `SGFS_TRAINING_PUB
 
 As publicações externas compiladas com `--treinamento` iniciam em Treinamento. Selecionar **Produção** abre `http://tecnologia/SGF/`. Configure `SGFS_PRODUCTION_SITE_URL` para ajustar esse destino.
 
-Se o gateway municipal responde, mas os serviços oficiais falham e o Supabase está acessível, o SGFS troca para Treinamento no próprio endereço municipal. Selecionar Produção pausa a troca automática na visita atual. Se o gateway inteiro cair, configure no proxy municipal uma página de erro com link explícito para o treinamento externo. Sem internet, o Supabase fica indisponível.
+Se a página municipal está aberta, duas falhas na verificação do gateway e uma resposta válida do Supabase levam o SGFS a Treinamento no próprio endereço municipal. Selecionar Produção pausa a troca automática na visita atual. Se o gateway inteiro cair, configure no proxy municipal uma página de erro com link explícito para o treinamento externo. Sem internet, o Supabase fica indisponível.
 
 Na homologação, confirme que a troca mantém o domínio municipal e que gravações fictícias e sessões de treinamento permanecem no Supabase.
+
+## Publicação por cópia de arquivos
+
+Quando o acesso ao Columbia for limitado à pasta compartilhada, configure
+`SGFS_TRAINING_SUPABASE_URL` e `SGFS_TRAINING_PUBLIC_KEY` em um terminal local
+e execute `node scripts/build-static.mjs --treinamento-estatico`.
+Copie apenas o conteúdo de `dist-municipal` para a pasta publicada. Esse pacote
+inicia em Treinamento e não oferece a troca para Produção no mesmo endereço.
+O Supabase atende login, dados e funções. O CNES de treinamento usa a API HTTPS
+da Vercel, que precisa estar publicada com este código. A API aceita a origem
+`http://tecnologia` ou `https://tecnologia` e exige sessão de administrador.
+
+No console do navegador (F12), filtre por `[SGFS]` para ver o ambiente ativo e,
+ao consultar o CNES, a origem da API, o status HTTP e se a resposta era válida.
+Os logs não incluem credenciais nem dados de funcionários. Token de Produção
+não é enviado ao serviço de Treinamento. Sem acesso à internet, as operações
+que dependem do ambiente de Treinamento ficam indisponíveis.
+
+Quando o gateway municipal estiver disponível, publique a versão integrada
+para habilitar a Produção no DAPS e o seletor. A contingência tenta Treinamento
+após duas falhas da verificação de saúde, se a página estiver aberta e o
+Supabase estiver acessível. O pacote estático não exige execução no Columbia.

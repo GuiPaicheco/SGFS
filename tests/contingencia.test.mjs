@@ -57,7 +57,7 @@ test('contingência mantém o domínio municipal e descarta os parâmetros ofici
 });
 
 test('Produção saudável, forçada ou sem acesso à nuvem permanece no domínio municipal', async () => {
-  for (const options of [{}, { status: 0 }, { status: 503, cloudStatus: 0 }, { status: 503, url: official + '#sgfs-producao' }]) {
+  for (const options of [{}, { status: 0, cloudStatus: 0 }, { status: 503, cloudStatus: 0 }, { status: 503, url: official + '#sgfs-producao' }]) {
     assert.deepEqual((await run(options)).destinations, []);
   }
 });
@@ -75,4 +75,8 @@ test('a publicação externa inicia em Treinamento e encaminha Produção à Pre
   assert.equal(result.training, true);
   assert.deepEqual(result.calls, []);
   assert.deepEqual(result.destinations, [official + '#sgfs-producao']);
+});
+
+test('contingência troca para Treinamento se o gateway não responder e a nuvem estiver acessível', async () => {
+  assert.deepEqual((await run({ status: 0 })).destinations, [training]);
 });

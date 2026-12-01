@@ -7,14 +7,16 @@ import path from 'node:path';
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const outputName = 'dist-municipal';
 const output = path.join(root, outputName);
-const training = process.argv.includes('--treinamento');
+const staticTraining = process.argv.includes('--treinamento-estatico');
+const training = staticTraining || process.argv.includes('--treinamento');
+const trainingCnesOrigin = 'https://sgfsbetim.vercel.app';
 const trainingUrl = process.env.SGFS_TRAINING_SUPABASE_URL ?? '';
 if (trainingUrl && !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(trainingUrl)) {
   throw Error('Use o endereço HTTPS de um projeto Supabase configurado para treinamento.');
 }
 const trainingKey = process.env.SGFS_TRAINING_PUBLIC_KEY ?? '';
 if (Boolean(trainingUrl) !== Boolean(trainingKey)) throw Error('Configure juntos a URL e a chave publicável de treinamento.');
-if (training && process.env.VERCEL_ENV === 'production' && !trainingUrl) {
+if (training && (staticTraining || process.env.VERCEL_ENV === 'production') && !trainingUrl) {
   throw Error('Configure o Supabase de treinamento antes de publicar no domínio principal.');
 }
 const offline = process.argv.includes('--without-backend') || (training && !trainingUrl);
@@ -31,7 +33,7 @@ if (!offline && !isPublishableKey(publicKey)) {
 }
 if (trainingKey && !isPublishableKey(trainingKey)) throw Error('Use a chave publicável do Supabase de treinamento.');
 const sdk = await readFile(sdkFile);
-const productionSite = training
+const productionSite = training && !staticTraining
   ? new URL(process.env.SGFS_PRODUCTION_SITE_URL || 'http://tecnologia/SGF/')
   : null;
 if (productionSite && (!['http:', 'https:'].includes(productionSite.protocol)
@@ -45,6 +47,7 @@ const clientConfig = [
   ['SGFS_TRAINING_SUPABASE_URL', offline ? '' : trainingUrl],
   ['SGFS_TRAINING_PUBLIC_KEY', offline ? '' : trainingKey],
   ['SGFS_PUBLIC_DEPLOYMENT', training],
+  ['SGFS_TRAINING_CNES_ORIGIN', staticTraining ? trainingCnesOrigin : ''],
   ['SGFS_PRODUCTION_SITE_URL', productionSite?.href || ''],
 ].map(([key, value]) => 'globalThis.' + key + ' = ' + JSON.stringify(value) + ';\n').join('');
 if(path.dirname(output)!==root||path.basename(output)!==outputName)throw Error('Saída fora do projeto.');
@@ -53,7 +56,8 @@ await mkdir(path.join(output, 'assets'), { recursive: true });
 for (const name of ['logo.png']) {
   await copyFile(path.join(root, name), path.join(output, name));
 }
-const html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n');
+let html = (await readFile(path.join(root, 'index.html'), 'utf8')).replace(/\r\n/g, '\n');
+if (staticTraining) html = html.replace('https://*.supabase.co;', 'https://*.supabase.co ' + trainingCnesOrigin + ';');
 const moduleCache = new Map();
 async function readPublicAsset(file) {
   if (file === 'assets/vendor/supabase.min.js') return sdk;

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from cnes_service.cadastro import build_cadastro
 from cnes_service.service import CNESService, SourceError
@@ -17,6 +18,13 @@ from cnes_service.parsers import LayoutError
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 # O gateway municipal usa loopback. Na Vercel, a API usa a configuração de treinamento.
 TRAINING = os.environ.get('VERCEL') == '1'
+if TRAINING:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=['http://tecnologia', 'https://tecnologia'],
+        allow_methods=['GET'],
+        allow_headers=['authorization', 'apikey', 'content-type'],
+    )
 TRAINING_SUPABASE = os.environ.get('SGFS_TRAINING_SUPABASE_URL', '').rstrip('/')
 if not re.fullmatch(
     r'https://[a-z0-9]{20}\.supabase\.co', TRAINING_SUPABASE

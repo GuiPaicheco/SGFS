@@ -9,7 +9,8 @@
     setItem: (key, value) => globalThis.sessionStorage.setItem('treinamento:' + key, value),
     removeItem: key => globalThis.sessionStorage.removeItem('treinamento:' + key),
   } : globalThis.sessionStorage;
-  const authReturnUrl = training && !globalThis.SGFS_PUBLIC_DEPLOYMENT
+  const trainingCnesOrigin = training ? globalThis.SGFS_TRAINING_CNES_ORIGIN : '';
+  const authReturnUrl = training && (!globalThis.SGFS_PUBLIC_DEPLOYMENT || trainingCnesOrigin)
     ? 'https://sgfsbetim.vercel.app/'
     : window.location.origin + window.location.pathname;
   const currentEnvironmentPath = window.location.pathname + (training && !globalThis.SGFS_PUBLIC_DEPLOYMENT ? '?ambiente=treinamento' : '');
@@ -778,8 +779,25 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
   async function renderUnits(){
     const current=captureView();
     await SGFRhUnits.mount({app,esc,request:rhRequest,isCurrent:current,collect:async code=>{
-      const response=await fetch(new URL((training && !globalThis.SGFS_PUBLIC_DEPLOYMENT ? 'api/cnes-treinamento' : 'api/cnes') + '?cnes='+encodeURIComponent(code), document.baseURI),{headers:sessionHeaders(state.session)});
-      const body=await response.json().catch(()=>({}));if(!response.ok)throw Error(body.detail||'Não foi possível consultar o CNES. Nenhum cadastro alterado.');return body;
+      const route = training && !globalThis.SGFS_PUBLIC_DEPLOYMENT ? 'api/cnes-treinamento' : 'api/cnes';
+      const endpoint = new URL(route, trainingCnesOrigin ? trainingCnesOrigin + '/' : document.baseURI);
+      endpoint.searchParams.set('cnes', code);
+      const diagnostic = { ambiente: training ? 'Treinamento' : 'Produção (Prefeitura)', api: endpoint.origin };
+      let response;
+      try {
+        response = await fetch(endpoint, {
+          headers: {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + state.session.access_token},
+          redirect: 'error',
+        });
+      } catch {
+        console.warn('[SGFS] CNES indisponível', diagnostic);
+        throw Error('Não foi possível conectar à API do CNES. Nenhum cadastro alterado.');
+      }
+      const body = await response.json().catch(() => null);
+      const ok = response.ok && body?.metadados;
+      (ok ? console.info : console.warn)('[SGFS] CNES', {...diagnostic, status:response.status, respostaValida:Boolean(ok)});
+      if (!ok) throw Error(body?.detail || 'Não foi possível consultar o CNES. Nenhum cadastro alterado.');
+      return body;
     },cnesRequest:async payload=>{
       const response=await fetch(SUPABASE_URL+'/functions/v1/manage-cnes',{method:'POST',headers:{...sessionHeaders(state.session),'x-sgf-role':'administrador'},body:JSON.stringify(payload)});
       const body=await response.json().catch(()=>({}));if(!response.ok)throw Error(body.error||'Não foi possível atualizar o CNES.');if(payload.action!=='list')rhQueries.clear();return body;
