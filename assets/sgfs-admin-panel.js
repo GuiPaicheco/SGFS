@@ -11,7 +11,7 @@ globalThis.SGFSAdminPanel = (() => {
     } catch { return ''; }
   };
 
-  function renderSite(container, data, esc, entry) {
+  function renderSite(container, data, esc, entry, home = false) {
     const guidance = data.guidance ?? {};
     const manual = httpsUrl(guidance.manual_url);
     container.innerHTML = (data.notices ?? []).map(notice =>
@@ -22,6 +22,15 @@ globalThis.SGFSAdminPanel = (() => {
         (guidance.support ? '<p>Suporte: ' + esc(guidance.support) + '</p>' : '') +
         (manual ? '<a href="' + esc(manual) + '">Manual do SGFS</a>' : '') + '</section>' : '');
     container.hidden = !container.innerHTML;
+    if (!home || container.hidden) return;
+    const content = container.innerHTML;
+    const title = (data.notices ?? [])[0]?.title || 'Orientações do SGFS';
+    container.innerHTML = '<div class="sgfs-home-notice"><strong>' + esc(title) +
+      '</strong><button type="button" class="text-button">Ver avisos e orientações</button></div>' +
+      '<dialog aria-label="Avisos e orientações">' + content +
+      '<form method="dialog"><button class="button button-secondary">Fechar</button></form></dialog>';
+    const dialog = container.querySelector('dialog');
+    container.querySelector('.sgfs-home-notice button').onclick = () => dialog.showModal();
   }
 
   const services = ['API-CNES','Servidor PMB','Servidor Vercel','Banco Supabase','Banco PostgreSQL'];

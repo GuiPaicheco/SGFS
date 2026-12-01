@@ -784,8 +784,9 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
   let siteData = {};
   const siteContent = document.querySelector('#sgfs-site-content');
   function drawSiteContent() {
-    if (siteContent && globalThis.SGFSAdminPanel) {
-      globalThis.SGFSAdminPanel.renderSite(siteContent, siteData, esc, ['home','login'].includes(state.route));
+    if (siteContent && globalThis.SGFSAdminPanel && !siteContent.querySelector('dialog[open]')) {
+      globalThis.SGFSAdminPanel.renderSite(siteContent, siteData, esc,
+        ['home','login'].includes(state.route), state.route === 'home');
     }
   }
   async function refreshSiteContent() {
