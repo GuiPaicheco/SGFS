@@ -290,9 +290,17 @@
 .sgfs-version-history summary { color: var(--green-800); font-weight: 650; cursor: pointer; }
 .sgfs-version-history summary:focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; }
 
+#sgfs-site-content { flex: 0 0 auto; min-width: 0; padding-block: .6rem; overflow-wrap: anywhere; }
 #sgfs-site-content[hidden] { display: none; }
 #sgfs-site-content .sgfs-admin-notice { margin-block: .6rem; }
 .sgfs-admin-notice p { white-space: pre-line; overflow-wrap: anywhere; }
+@media screen {
+  #sgfs-site-content:has(+ #app .auth-card) {
+    max-height: min(24dvh, 10rem);
+    overflow: auto;
+  }
+  #sgfs-site-content:not([hidden]) + #app:has(.auth-card) { padding-top: 1rem; }
+}
 #sgfs-admin-history p { overflow-wrap: anywhere; }
 
 .sgfs-service-status { display: grid; gap: .55rem; padding: 0; list-style: none; }
