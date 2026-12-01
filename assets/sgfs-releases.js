@@ -1,5 +1,17 @@
 globalThis.SGFSReleases = [
   {
+    version: '1.2.2',
+    groups: [
+      { title: 'Novas funcionalidades', items: [
+        'Avisos imediatos ficam em exibição até serem retirados pela Administração.',
+        'O status do sistema mostra separadamente a disponibilidade das APIs, dos servidores e dos bancos.',
+      ] },
+      { title: 'Correções', items: [
+        'O painel indica se cada aviso está agendado, em exibição, encerrado ou retirado e exibe o ano completo das datas.',
+      ] },
+    ],
+  },
+  {
     version: '1.2.1',
     groups: [
       { title: 'Alterações de aparência', items: [

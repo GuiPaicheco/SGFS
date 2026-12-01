@@ -1,6 +1,6 @@
 globalThis.SGFSAdminPanel = (() => {
   const zone = 'America/Sao_Paulo';
-  const dateTime = new Intl.DateTimeFormat('pt-BR', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' });
+  const dateTime = new Intl.DateTimeFormat('pt-BR', { timeZone: zone, day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
   const inputDate = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' });
   const dateLabel = value => value ? dateTime.format(new Date(value)) : 'Sem verificação';
   const inputValue = value => value ? inputDate.format(new Date(value)).replace(' ', 'T') : '';
@@ -24,7 +24,16 @@ globalThis.SGFSAdminPanel = (() => {
     container.hidden = !container.innerHTML;
   }
 
-  async function mount({app, esc, shell, request, verify, cnesStatus, environment, api, current, refreshSite}) {
+  const services = ['API-CNES','Servidor PMB','Servidor Vercel','Banco Supabase','Banco PostgreSQL'];
+  const statusLabels = { up:'Operacional', down:'Indisponível', unknown:'Sem verificação' };
+  const noticeStatus = (notice, now) => {
+    if (notice.status !== 'published') return notice.status === 'draft' ? 'Rascunho' : 'Retirado';
+    if (notice.immediate) return 'Em exibição até retirada';
+    if (now < Date.parse(notice.starts_at)) return 'Agendado';
+    return now < Date.parse(notice.ends_at) ? 'Em exibição' : 'Encerrado';
+  };
+
+  async function mount({app, esc, shell, request, verify, environment, api, current, refreshSite}) {
     app.innerHTML = shell('Painel Admin', environment, '<p role="status">Carregando o painel…</p>');
     let overview;
     try { overview = await request('overview'); }
@@ -35,12 +44,14 @@ globalThis.SGFSAdminPanel = (() => {
     let historyGeneration = 0;
     let filter = {};
     const guidance = overview.guidance ?? {};
+    const offset = (Date.parse(overview.server_time) || Date.now()) - Date.now();
     app.innerHTML = shell('Painel Admin', environment, `
       <section class="card"><h2>Avisos programados</h2>
         <div id="sgfs-admin-notices"></div>
         <form class="form-grid" id="sgfs-admin-notice-form">
           <label>Título<input class="control" name="title" maxlength="120" required></label>
           <label>Público<select class="control" name="audience"><option value="all">Todos</option><option value="authenticated">Usuários autenticados</option></select></label>
+          <label class="field-full"><input type="checkbox" name="immediate"> Exibir Imediatamente</label>
           <label>Início (Brasília)<input class="control" name="starts_at" type="datetime-local" required></label>
           <label>Fim (Brasília)<input class="control" name="ends_at" type="datetime-local" required></label>
           <label class="field-full">Mensagem<textarea class="control" name="message" maxlength="1000" required></textarea></label>
@@ -55,8 +66,10 @@ globalThis.SGFSAdminPanel = (() => {
         <p id="sgfs-admin-notice-result" role="status"></p>
       </section>
       <section class="card"><h2>Status do sistema</h2><p>API em uso: ${esc(api)}</p>
+        <ul id="sgfs-admin-services" class="sgfs-service-status" aria-label="Serviços">
+          ${services.map(name => `<li><span class="sgfs-status-dot" data-state="unknown" aria-hidden="true"></span><strong>${name}</strong><span>Sem verificação</span></li>`).join('')}
+        </ul>
         <p id="sgfs-admin-health" role="status">Sem verificação</p>
-        <p id="sgfs-admin-cnes"></p>
         <button class="button button-secondary" id="sgfs-admin-verify" type="button">Verificar agora</button>
       </section>
       <section class="card"><h2>Histórico administrativo</h2>
@@ -81,11 +94,20 @@ globalThis.SGFSAdminPanel = (() => {
     const find = id => app.querySelector('#sgfs-admin-' + id);
     const form = find('notice-form');
     const noticeResult = find('notice-result');
-    const names = { draft: 'Rascunho', published: 'Publicado', withdrawn: 'Retirado' };
     const fields = form.elements;
+    const immediate = fields.namedItem('immediate');
+    const dateFields = ['starts_at','ends_at'].map(name => fields.namedItem(name));
+    function toggleSchedule() {
+      for (const field of dateFields) {
+        field.disabled = immediate.checked;
+        field.required = !immediate.checked;
+      }
+    }
+    immediate.onchange = toggleSchedule;
     const drawNotices = () => {
       find('notices').innerHTML = overview.notices.map(n => `
-        <p><strong>${esc(n.title)}</strong> · ${names[n.status]} · ${dateLabel(n.starts_at)} até ${dateLabel(n.ends_at)}
+        <p><strong>${esc(n.title)}</strong> · ${noticeStatus(n, Date.now() + offset)}
+        ${n.immediate ? '' : ' · ' + dateLabel(n.starts_at) + ' até ' + dateLabel(n.ends_at)}
         ${n.status !== 'withdrawn' ? '<button type="button" class="text-button" data-panel-edit="' + esc(n.id) + '">Editar</button>' : ''}
         ${n.status === 'published' ? '<button type="button" class="text-button" data-panel-withdraw="' + esc(n.id) + '">Retirar</button>' : ''}</p>`
       ).join('') || '<p>Nenhum aviso cadastrado.</p>';
@@ -94,20 +116,28 @@ globalThis.SGFSAdminPanel = (() => {
       selected = notice;
       form.reset();
       find('preview-content').replaceChildren();
+      const now = Date.now() + offset;
+      immediate.checked = Boolean(notice?.immediate);
+      dateFields[0].value = inputValue(notice?.starts_at ?? now);
+      dateFields[1].value = inputValue(notice?.ends_at ?? now + 3600000);
+      toggleSchedule();
       if (notice) {
         for (const property of ['title', 'message', 'audience']) fields.namedItem(property).value = notice[property];
-        for (const property of ['starts_at', 'ends_at']) fields.namedItem(property).value = inputValue(notice[property]);
       }
       form.querySelector('[value="draft"]').disabled = notice?.status === 'published';
       fields.namedItem('title').focus();
     };
     drawNotices();
+    choose(null);
     find('new').onclick = () => choose(null);
     find('preview').onclick = () => {
       if (!form.reportValidity()) return;
       const data = Object.fromEntries(new FormData(form));
       find('preview-content').innerHTML = '<p>Prévia</p><section class="card sgfs-admin-notice"><strong>' +
-        esc(data.title) + '</strong><p>' + esc(data.message) + '</p></section>';
+        esc(data.title) + '</strong><p>' + esc(data.message) + '</p><small>' +
+        (immediate.checked ? 'Imediatamente, até retirada' :
+          esc(data.starts_at.replace('T',' ') + ' até ' + data.ends_at.replace('T',' ') + ' (Brasília)')) +
+        '</small></section>';
     };
     async function changeNotice(operation, payload, control) {
       control.disabled = true;
@@ -119,11 +149,13 @@ globalThis.SGFSAdminPanel = (() => {
         } else overview.notices.unshift(result);
         drawNotices();
         choose(null);
-        noticeResult.textContent = 'Aviso atualizado.';
+        noticeResult.textContent = 'Aviso atualizado. ' + noticeStatus(result, Date.now() + offset) + '.';
         refreshSite();
         void loadHistory();
-      } catch {
-        if (current()) noticeResult.textContent = 'Não foi possível salvar a alteração. Confira os campos e o período.';
+      } catch (error) {
+        if (current()) noticeResult.textContent = error.message === 'SGFS_NOTICE_PERIOD_EXPIRED'
+          ? 'O horário final já passou. Troque o período ou marque Exibir Imediatamente.'
+          : 'Não foi possível salvar a alteração. Confira os campos e o período.';
       } finally { control.disabled = false; }
     }
     find('notices').onclick = event => {
@@ -135,9 +167,9 @@ globalThis.SGFSAdminPanel = (() => {
     form.onsubmit = event => {
       event.preventDefault();
       const data = Object.fromEntries(new FormData(form));
-      if (data.starts_at >= data.ends_at) { noticeResult.textContent = 'O fim deve ser posterior ao início.'; return; }
+      if (!immediate.checked && data.starts_at >= data.ends_at) { noticeResult.textContent = 'O fim deve ser posterior ao início.'; return; }
       if (!event.submitter) return;
-      void changeNotice('save_notice', {...data, id: selected?.id, status: event.submitter.value}, event.submitter);
+      void changeNotice('save_notice', {...data, immediate: immediate.checked, id: selected?.id, status: event.submitter.value}, event.submitter);
     };
     const guidanceForm = find('guidance');
     guidanceForm.onsubmit = async event => {
@@ -189,21 +221,25 @@ globalThis.SGFSAdminPanel = (() => {
 
     const button = find('verify');
     const status = find('health');
-    const drawCnes = () => {
-      const cnes = cnesStatus();
-      find('cnes').textContent = 'CNES: ' + (cnes ? cnes.label + ' · ' + dateLabel(cnes.time) : 'Sem verificação');
-    };
-    drawCnes();
+    const rows = [...find('services').children];
     button.onclick = async () => {
       button.disabled = true;
       status.textContent = 'Verificando…';
       try {
-        const healthy = await verify();
-        if (current()) status.textContent = (healthy ? 'Operacional' : 'Indisponível') + ' · ' + dateLabel(Date.now());
-      } finally { if (current()) { button.disabled = false; drawCnes(); } }
+        const states = await verify();
+        if (!current()) return;
+        rows.forEach((row,index) => {
+          const state = states[services[index]] ?? 'unknown';
+          row.firstElementChild.dataset.state = state;
+          row.lastElementChild.textContent = statusLabels[state];
+        });
+        status.textContent = 'Última verificação: ' + dateLabel(Date.now());
+      } catch {
+        if (current()) status.textContent = 'Não foi possível verificar os serviços.';
+      } finally { if (current()) button.disabled = false; }
     };
     button.click();
   }
 
-  return {mount, renderSite};
+  return {mount, renderSite, noticeStatus};
 })();

@@ -61,10 +61,13 @@ Entre com o perfil Administrador e confirme o ambiente no topo do painel.
 Em Avisos programados, defina título, texto, público e horários de Brasília.
 Use Pré-visualizar, Salvar rascunho ou Publicar. Use Retirar para encerrar um
 aviso antes do prazo. O intervalo inclui o começo e termina na hora final.
-A página atualiza os avisos em segundo plano a cada 15 segundos.
+Marque Exibir Imediatamente para exibir sem horário final, até retirar o aviso.
+A página verifica as próximas transições e atualiza os avisos em segundo plano.
 
-Em Status do sistema, use Verificar agora para consultar a API em uso. O CNES
-mostra Sem verificação até uma consulta real nessa visita. Em Histórico
+Em Status do sistema, use Verificar agora. Verde indica que o serviço respondeu,
+vermelho indica que a verificação falhou e cinza indica que o navegador não
+conseguiu verificar o serviço. O CNES verifica a resposta da API no ambiente
+ativo. O banco da Prefeitura é verificado pelo gateway municipal. Em Histórico
 administrativo, filtre por período e ação. A lista mostra apenas eventos
 gravados, com data, responsável e referência disponíveis. Em Links e
 orientações, atualize o manual, o suporte e a mensagem da entrada.

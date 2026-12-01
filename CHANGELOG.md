@@ -1,5 +1,10 @@
 # Alterações do SGFS
 
+## 1.2.2
+
+- Avisos imediatos e indicação do estado de exibição dos avisos programados.
+- Indicadores de disponibilidade independentes na Administração.
+
 ## 1.2.1
 
 - Painel Admin disponível no menu principal da Administração.

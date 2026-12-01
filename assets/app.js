@@ -778,7 +778,7 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
     if(!response.ok){const error=new Error(body.error||'Não foi possível acessar o RH.');error.code=body.code;throw error;}
     return body;
   }
-  let lastCnesCheck;
+  let siteRefreshTimer;
   let siteRequest = 0;
   let siteSession;
   let siteData = {};
@@ -807,6 +807,11 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
       if (version === siteRequest && token === state.session?.access_token) {
         siteData = content;
         drawSiteContent();
+        clearTimeout(siteRefreshTimer);
+        const untilChange = Date.parse(content.next_change) - Date.parse(content.server_time);
+        if (untilChange > 0 && untilChange < 15000) {
+          siteRefreshTimer = setTimeout(refreshSiteContent, untilChange + 100);
+        }
       }
     } catch {
       if (version === siteRequest) { siteData = {}; drawSiteContent(); }
@@ -818,35 +823,34 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
     void globalThis.SGFSAdminPanel.mount({
       app, esc, shell, current: captureView(), api: SUPABASE_URL,
       environment: training ? 'Treinamento' : 'Produção (Prefeitura)',
-      cnesStatus: () => lastCnesCheck, refreshSite: refreshSiteContent,
+      refreshSite: refreshSiteContent,
       request: async (operation, payload = {}) => {
         const {data, error} = await client.rpc('sgfs_admin_panel', {operation, payload});
         if (error) throw error;
         return data;
       },
-      verify: async () => {
-        const options = {signal: AbortSignal.timeout(5000), cache: 'no-store'};
-        try {
-          if (!training) {
-            const result = await fetch(new URL('saude', document.baseURI), options);
-            return result.ok && (await result.json()).status === 'operacional';
-          }
-          const probes = await Promise.all(['/auth/v1/health','/rest/v1/calendar_events?select=id&limit=0'].map(
-            path => fetch(SUPABASE_URL + path, {...options, headers: {apikey: SUPABASE_KEY}, redirect: 'error'})
-          ));
-          return probes.every(response => response.ok);
-        } catch { return false; }
-      },
+      verify: () => globalThis.SGFSServiceStatus.verify({
+        base: document.baseURI, cnes: cnesEndpoint(),
+        trainingUrl: globalThis.SGFS_TRAINING_SUPABASE_URL,
+        trainingKey: globalThis.SGFS_TRAINING_PUBLIC_KEY,
+        productionSite: globalThis.SGFS_PRODUCTION_SITE_URL,
+      }),
     });
   }
 
   if (siteContent) window.setInterval(refreshSiteContent, 15000);
 
+  function cnesEndpoint() {
+    const route = training && !globalThis.SGFS_PUBLIC_DEPLOYMENT ? 'api/cnes-treinamento' : 'api/cnes';
+    const origin = new URL(document.baseURI).origin;
+    const vercelAliases = ['https://sgfsbetim.vercel.app','https://sgfbetim.vercel.app'];
+    return new URL(route, trainingCnesOrigin && !vercelAliases.includes(origin) ? trainingCnesOrigin + '/' : document.baseURI);
+  }
+
   async function renderUnits(){
     const current=captureView();
     await SGFRhUnits.mount({app,esc,request:rhRequest,isCurrent:current,collect:async code=>{
-      const route = training && !globalThis.SGFS_PUBLIC_DEPLOYMENT ? 'api/cnes-treinamento' : 'api/cnes';
-      const endpoint = new URL(route, trainingCnesOrigin ? trainingCnesOrigin + '/' : document.baseURI);
+      const endpoint = cnesEndpoint();
       endpoint.searchParams.set('cnes', code);
       const diagnostic = { ambiente: training ? 'Treinamento' : 'Produção (Prefeitura)', api: endpoint.origin };
       let response;
@@ -856,13 +860,11 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
           redirect: 'error',
         });
       } catch {
-        lastCnesCheck = {label:'Indisponível',time:Date.now()};
         console.warn('[SGFS] CNES indisponível', diagnostic);
         throw Error('Não foi possível conectar à API do CNES. Nenhum cadastro alterado.');
       }
       const body = await response.json().catch(() => null);
       const ok = response.ok && body?.metadados;
-      lastCnesCheck = {label:ok ? 'Operacional' : 'Falhou (HTTP ' + response.status + ')',time:Date.now()};
       (ok ? console.info : console.warn)('[SGFS] CNES', {...diagnostic, status:response.status, respostaValida:Boolean(ok)});
       if (!ok) throw Error(body?.detail || 'Não foi possível consultar o CNES. Nenhum cadastro alterado.');
       return body;

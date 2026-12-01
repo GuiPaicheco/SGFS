@@ -86,6 +86,7 @@ function start(name, executable, args, env) {
 
 let stopping = false;
 let backendReady = false;
+let postgresReady = null;
 let healthTimer;
 function stop(code) {
   if (stopping) return;
@@ -101,7 +102,7 @@ const types = {
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png',
 };
 const headers = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'" + (trainingUrl ? ' ' + trainingUrl : '') + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://sgfsbetim.vercel.app" + (trainingUrl ? ' ' + trainingUrl : '') + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store',
 };
 function proxy(req, res, port, path) {
@@ -162,8 +163,11 @@ async function handle(req, res) {
     return;
   }
   if (path === 'saude' && req.method === 'GET') {
-    res.writeHead(backendReady ? 200 : 503, { ...headers, 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ status: backendReady ? 'operacional' : 'indisponivel' }));
+    const origin = req.headers.origin;
+    const cors = ['https://sgfsbetim.vercel.app','https://sgfbetim.vercel.app'].includes(origin)
+      ? {'Access-Control-Allow-Origin':origin, Vary:'Origin'} : {};
+    res.writeHead(backendReady ? 200 : 503, { ...headers, ...cors, 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: backendReady ? 'operacional' : 'indisponivel', postgresql:postgresReady }));
     return;
   }
   if (!backendReady && (path.startsWith('backend/') || path === 'api/cnes')) {
@@ -265,6 +269,7 @@ async function checkBackend() {
       return false;
     }
   }));
+  postgresReady = results[1];
   backendReady = results.every(Boolean);
   if (!stopping) healthTimer = setTimeout(checkBackend, 5000);
 }

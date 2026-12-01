@@ -294,3 +294,9 @@
 #sgfs-site-content .sgfs-admin-notice { margin-block: .6rem; }
 .sgfs-admin-notice p { white-space: pre-line; overflow-wrap: anywhere; }
 #sgfs-admin-history p { overflow-wrap: anywhere; }
+
+.sgfs-service-status { display: grid; gap: .55rem; padding: 0; list-style: none; }
+.sgfs-service-status li { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.sgfs-status-dot { width: .8rem; height: .8rem; border-radius: 50%; background: #69766f; flex: none; }
+.sgfs-status-dot[data-state="up"] { background: #177944; }
+.sgfs-status-dot[data-state="down"] { background: #b62525; }
