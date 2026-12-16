@@ -1,9 +1,25 @@
 globalThis.SGFSReleases = [
   {
+    version: '1.3.0',
+    groups: [
+      { title: 'Estabilidade na rede da Prefeitura', items: [
+        'Corrigimos a abertura dos formulários de férias, afastamentos, cadastro manual e banco de horas na rede da Prefeitura.',
+        'Se a conexão com a Prefeitura estiver indisponível ao abrir o sistema, você poderá praticar em Treinamento. Os lançamentos feitos ali não passam para a Produção.',
+      ] },
+      { title: 'Conferência do CNES', items: [
+        'O exemplo usado no Treinamento agora inclui os dados de vínculo necessários para conferir o cadastro.',
+      ] },
+      { title: 'Painel Admin', items: [
+        'Em Status do Sistema, a Administração pode verificar os serviços e baixar um diagnóstico para enviar ao suporte em caso de falha.',
+        'Os avisos ficam separados por situação. A Administração pode reutilizar modelos e filtrar o histórico por ação e responsável.',
+      ] },
+    ],
+  },
+  {
     version: '1.2.6',
     groups: [
       { title: 'Correções', items: ['Completamos os dados de vínculo da amostra usada na conferência do CNES em Treinamento.'] },
-      { title: 'Suporte', items: ['Use Baixar diagnóstico no rodapé após uma falha para compartilhar os resultados técnicos desta página.'] }
+      { title: 'Suporte', items: ['Adicionamos um arquivo de diagnóstico para ajudar o suporte a investigar falhas.'] }
     ]
   },
   {

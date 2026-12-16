@@ -83,6 +83,6 @@ código da ação e os identificadores disponíveis no registro original.
 
 ## Diagnóstico de comunicação
 
-Logo após o erro, clique em **Baixar diagnóstico** no rodapé, antes de atualizar ou fechar a página. Envie o arquivo JSON ao suporte. Ele contém até 150 eventos desta página, com horário UTC, ambiente, serviço, etapa, duração e resultado quando disponíveis. O SGFS não envia o arquivo automaticamente. A exportação exclui URLs, parâmetros, conteúdo das requisições, respostas e dados de identificação.
+Após uma falha na sua aba, abra **Painel Admin → Status do Sistema** e clique em **Baixar diagnóstico** com o perfil de Administração, antes de atualizar ou fechar a página. Envie o arquivo JSON ao suporte. Ele contém até 150 eventos desta página, com horário UTC, ambiente, serviço, etapa, duração e resultado quando disponíveis. O SGFS não envia o arquivo automaticamente. A exportação exclui URLs, parâmetros, conteúdo das requisições, respostas e dados de identificação.
 
 Em Treinamento a consulta CNES usa uma amostra fictícia. O teste de disponibilidade sem sessão espera HTTP 401 e não confirma a comparação ou a gravação. Confira as etapas de consulta, prévia e aplicação separadamente. O retorno 404 em configuração indica ausência da rota municipal naquele endereço.

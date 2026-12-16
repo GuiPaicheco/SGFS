@@ -48,3 +48,13 @@ test('auditoria traduz ação e papel e guarda identificadores apenas nas refer�
   assert.match(references,/sgfs_terms_accepted/);
   assert.match(references,/perfil-1/);
 });
+
+test('diagnóstico fica no status do administrador e sai do rodapé', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /Baixar diagnóstico|sgfs-download-log/);
+  assert.match(source, /Status do sistema<\/h2>(?:(?!<\/section>)[\s\S])*Baixar diagnóstico/);
+  const app = {};
+  await runtime.SGFSAdminPanel.mount({ app, shell: (_,__,body) => body, current: () => true,
+    request: async () => { throw Error('Acesso negado'); } });
+  assert.doesNotMatch(app.innerHTML, /Baixar diagnóstico/);
+});

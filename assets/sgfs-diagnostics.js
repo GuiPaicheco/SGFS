@@ -63,13 +63,16 @@
   };
   window.addEventListener('error', e => record('Interface', e.target === window ? 'Erro de execução' : 'Recurso indisponível'), true);
   window.addEventListener('unhandledrejection', () => record('Interface', 'Operação interrompida'));
-  globalThis.SGFSDiagnostics = { invalidCnes: () => record('Consulta CNES', 'Resposta inválida') };
-  document.querySelector('#sgfs-download-log')?.addEventListener('click', () => {
+  function download() {
     const report = { versao: globalThis.SGFSReleases?.[0]?.version, eventos: events };
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type:'application/json'}));
     link.download = 'SGFS-diagnostico-' + Date.now() + '.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  });
+  }
+  globalThis.SGFSDiagnostics = {
+    download,
+    invalidCnes: () => record('Consulta CNES', 'Resposta inválida'),
+  };
 })();

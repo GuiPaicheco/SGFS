@@ -1,5 +1,11 @@
 # Alterações do SGFS
 
+## 1.3.0
+
+- Estabilidade dos formulários na intranet e conferência do CNES em Treinamento.
+- O diagnóstico saiu do rodapé e passou para Status do Sistema no Painel Admin.
+- A versão reúne as melhorias anteriores e mantém separados os dados de Treinamento e Produção.
+
 ## 1.2.6
 
 Diagnóstico local exportável e correção dos campos obrigatórios da amostra CNES para a prévia de Treinamento.

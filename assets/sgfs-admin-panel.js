@@ -179,7 +179,11 @@ globalThis.SGFSAdminPanel = (() => {
           ${services.map(name => `<li><span class="sgfs-status-dot" data-state="unknown" aria-hidden="true"></span><strong>${name}</strong><span>Sem verificação</span></li>`).join('')}
         </ul>
         <p id="sgfs-admin-health" role="status">Sem verificação</p>
-        <button class="button button-secondary" id="sgfs-admin-verify" type="button">Verificar agora</button>
+        <div class="actions">
+          <button class="button button-secondary" id="sgfs-admin-verify" type="button">Verificar agora</button>
+          <button class="button button-secondary" id="sgfs-admin-download-log" type="button">Baixar diagnóstico</button>
+        </div>
+        <p class="muted">Se ocorrer uma falha, baixe o arquivo antes de atualizar ou fechar a página. Ele reúne apenas os eventos desta aba.</p>
       </section>
       <section class="card"><h2>Histórico administrativo</h2>
         <form class="form-grid" id="sgfs-admin-history-filter">
@@ -408,6 +412,7 @@ globalThis.SGFSAdminPanel = (() => {
     more.onclick = () => { if (cursor) void loadHistory(true); };
     void loadHistory();
 
+    find('download-log').onclick = () => globalThis.SGFSDiagnostics.download();
     const button = find('verify');
     const status = find('health');
     const rows = [...find('services').children];
