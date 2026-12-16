@@ -4,14 +4,12 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from cnes_service.cadastro import build_cadastro
 from cnes_service.service import CNESService, SourceError
 from cnes_service.parsers import LayoutError
 
@@ -63,43 +61,17 @@ async def collect_unit(cnes):
         _gate.release()
 
 
-def training_unit(cnes):
-    """Amostra fictícia para exercitar a conferência sem consultar o DATASUS."""
-    establishment = {'cnes': cnes, 'nome': 'Unidade fictícia de treinamento'}
-    professionals = [{
-        'nome': 'Profissional fictício SGFS', 'cns': '900000000000001',
-        'cbo': '223505 - Enfermeiro', 'situacao': 'Ativo', 'ch_total': '40',
-        'ch_ambulatorial': '40', 'ch_hospitalar': '0', 'ch_outros': '0',
-        'vinculacao': 'Vínculo fictício', 'tipo_vinculo': 'Estatutário',
-        'subtipo_vinculo': 'Próprio', 'data_entrada': '01/01/2020',
-        'verificacao_equipes_completa': True,
-    }]
-    return {
-        'cnes': cnes, 'co_unidade': '310670' + cnes, 'estabelecimento': establishment,
-        'cadastro': build_cadastro(establishment, professionals, None, True),
-        'profissionais': professionals, 'equipes': [], 'modulos': {},
-        'resumo': {'registros_profissionais': 1, 'vinculos_ativos': 1,
-                   'pessoas_cns_distintos': 1, 'equipes': 0},
-        'metadados': {
-            'coletado_em': datetime.now(timezone.utc).isoformat(),
-            'fonte': 'Dados fictícios de treinamento', 'urls': [], 'competencia': None,
-            'completo_no_escopo_solicitado': True, 'modulos_solicitados': False,
-            'avisos': [], 'limite': 'Amostra fictícia para treinamento.',
-        },
-    }
-
-
 @app.get('/api/cnes')
 async def consult(request: Request, cnes: str):
-    return await consult_unit(request, cnes, TRAINING_SUPABASE if TRAINING else SUPABASE, TRAINING)
+    return await consult_unit(request, cnes, TRAINING_SUPABASE if TRAINING else SUPABASE)
 
 
 @app.get('/api/cnes-treinamento')
 async def consult_training(request: Request, cnes: str):
-    return await consult_unit(request, cnes, TRAINING_SUPABASE, True)
+    return await consult_unit(request, cnes, TRAINING_SUPABASE)
 
 
-async def consult_unit(request: Request, cnes: str, backend: str, training: bool):
+async def consult_unit(request: Request, cnes: str, backend: str):
     if cnes not in {u['cnes'] for u in CATALOG}:
         raise HTTPException(422, 'Unidade não disponível no catálogo.')
     auth = request.headers.get('authorization', '')
@@ -122,7 +94,9 @@ async def consult_unit(request: Request, cnes: str, backend: str, training: bool
             p = rows[0]
             if 'administrador' not in p['roles'] or p['disabled_at'] or p['must_change_password'] or p['institutional_cnes_unit_id']:
                 raise HTTPException(403, 'Acesso exclusivo do Administrador.')
-        result = training_unit(cnes) if training else await collect_unit(cnes)
+        result = await collect_unit(cnes)
+        if not result['metadados']['completo_no_escopo_solicitado']:
+            raise HTTPException(502, 'Consulta CNES incompleta. Nenhum cadastro foi alterado.')
         # O consumidor exige completude e nunca transforma falha em lista vazia.
         if len(json.dumps(result).encode('utf-8')) > 3_800_000:
             raise HTTPException(413, 'Consulta excedeu o limite seguro. Nenhum cadastro alterado.')

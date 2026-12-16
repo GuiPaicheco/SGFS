@@ -3,7 +3,7 @@ from unittest.mock import patch, AsyncMock
 import httpx
 from fastapi.testclient import TestClient
 from cnes_service.parsers import professionals, teams, members, LayoutError, link_teams
-from api.cnes import app, collect_unit, training_unit, _cache
+from api.cnes import app, collect_unit, _cache
 
 
 class CnesTests(unittest.TestCase):
@@ -26,7 +26,7 @@ class CnesTests(unittest.TestCase):
             self.assertEqual(client.get('/api/cnes?cnes=123').status_code, 422)
             self.assertEqual(client.get('/api/cnes?cnes=6305245').status_code, 401)
 
-    def test_municipal_training_cnes_uses_only_training_backend(self):
+    def test_shared_cnes_source_and_isolated_authentication(self):
         original = httpx.AsyncClient
         hosts = []
 
@@ -39,39 +39,35 @@ class CnesTests(unittest.TestCase):
                 'must_change_password': False, 'institutional_cnes_unit_id': None,
             }])
 
-        with patch('api.cnes.TRAINING_SUPABASE', 'https://treinamento.invalid'), patch(
-            'api.cnes.httpx.AsyncClient',
-            lambda **kwargs: original(transport=httpx.MockTransport(respond), **kwargs),
-        ), patch('api.cnes.collect_unit', new_callable=AsyncMock) as collect:
-            with TestClient(app) as client:
-                response = client.get('/api/cnes-treinamento?cnes=6305245', headers={
+        result = {'metadados': {'completo_no_escopo_solicitado': True}, 'profissionais': []}
+        for vercel, route, host in [
+            (True, 'cnes', 'treinamento.invalid'),
+            (False, 'cnes-treinamento', 'treinamento.invalid'),
+            (False, 'cnes', 'producao.invalid'),
+        ]:
+            hosts.clear()
+            with self.subTest(route=route, vercel=vercel), patch(
+                'api.cnes.TRAINING', vercel
+            ), patch('api.cnes.TRAINING_SUPABASE', 'https://treinamento.invalid'), patch(
+                'api.cnes.SUPABASE', 'https://producao.invalid'
+            ), patch('api.cnes.httpx.AsyncClient',
+                     lambda **kwargs: original(transport=httpx.MockTransport(respond), **kwargs)), patch(
+                'api.cnes.collect_unit', new_callable=AsyncMock, return_value=result
+            ) as collect, TestClient(app) as client:
+                response = client.get('/api/' + route + '?cnes=6305245', headers={
                     'Authorization': 'Bearer FICTICIO', 'apikey': 'PUBLICA-FICTICIA',
                 })
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(hosts, ['treinamento.invalid', 'treinamento.invalid'])
-        self.assertEqual(response.json()['metadados']['fonte'], 'Dados fictícios de treinamento')
-        collect.assert_not_awaited()
-
-    def test_training_payload_passes_the_actual_preview_validator(self):
-        import subprocess
-        import json
-        script = """
-          import { apiCollection } from './supabase/functions/_shared/cnes-api.mjs';
-          import { normalizeCollection } from './supabase/functions/_shared/cnes-review.mjs';
-          import { readFileSync } from 'node:fs';
-          const sample = JSON.parse(readFileSync(0, 'utf8'));
-          const preview = await normalizeCollection(apiCollection(sample, '6305245'), ['6305245']);
-          if (preview.items.length !== 1) throw Error('Amostra incompleta');
-        """
-        subprocess.run(['node', '--input-type=module', '-e', script],
-                       input=json.dumps(training_unit('6305245')), text=True, check=True)
-
-    def test_training_payload_has_only_the_fictitious_source(self):
-        result = training_unit('6305245')
-        self.assertEqual(result['cnes'], '6305245')
-        self.assertEqual(result['metadados']['urls'], [])
-        self.assertEqual(result['cadastro']['funcionarios'][0]['nome'], 'Profissional fictício SGFS')
-        self.assertEqual(result['cadastro']['funcionarios'][0]['carga_horaria_semanal']['total'], 40)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(hosts, [host, host])
+                self.assertEqual(response.json(), result)
+                self.assertEqual(response.headers['cache-control'], 'no-store')
+                collect.assert_awaited_once_with('6305245')
+                collect.return_value = {'metadados': {'completo_no_escopo_solicitado': False}}
+                incomplete = client.get('/api/' + route + '?cnes=6305245', headers={
+                    'Authorization': 'Bearer FICTICIO', 'apikey': 'PUBLICA-FICTICIA',
+                })
+                self.assertEqual(incomplete.status_code, 502)
+                self.assertNotIn('profissionais', incomplete.json())
 
     def test_changed_professional_layout_is_not_empty_success(self):
         html='<html><table><tr><td>Nome</td><td>CNS</td><td>CBO</td></tr><tr><td>TESTE</td><td>900000000000001</td><td>123456 - TESTE</td></tr></table></html>'

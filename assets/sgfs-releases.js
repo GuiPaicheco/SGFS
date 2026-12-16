@@ -1,5 +1,13 @@
 globalThis.SGFSReleases = [
   {
+    version: '1.3.1',
+    groups: [{ title: 'Consulta ao CNES', items: [
+      'A Administração agora pode consultar os profissionais reais da unidade também em Treinamento.',
+      'Confira o ambiente antes de salvar. As mudanças feitas no Treinamento não alteram os cadastros da Produção.',
+      'Se a consulta vier incompleta, o sistema avisa e mantém os cadastros como estão.',
+    ] }],
+  },
+  {
     version: '1.3.0',
     groups: [
       { title: 'Estabilidade na rede da Prefeitura', items: [

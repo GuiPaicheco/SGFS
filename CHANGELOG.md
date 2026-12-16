@@ -1,5 +1,9 @@
 # Alterações do SGFS
 
+## 1.3.1
+
+Consulta real ao CNES nos dois ambientes, com acesso de administrador, bloqueio de respostas incompletas e gravação separada.
+
 ## 1.3.0
 
 - Estabilidade dos formulários na intranet e conferência do CNES em Treinamento.
