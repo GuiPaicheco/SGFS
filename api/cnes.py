@@ -70,6 +70,8 @@ def training_unit(cnes):
         'nome': 'Profissional fictício SGFS', 'cns': '900000000000001',
         'cbo': '223505 - Enfermeiro', 'situacao': 'Ativo', 'ch_total': '40',
         'ch_ambulatorial': '40', 'ch_hospitalar': '0', 'ch_outros': '0',
+        'vinculacao': 'Vínculo fictício', 'tipo_vinculo': 'Estatutário',
+        'subtipo_vinculo': 'Próprio', 'data_entrada': '01/01/2020',
         'verificacao_equipes_completa': True,
     }]
     return {

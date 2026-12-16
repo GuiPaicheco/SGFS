@@ -52,6 +52,20 @@ class CnesTests(unittest.TestCase):
         self.assertEqual(response.json()['metadados']['fonte'], 'Dados fictícios de treinamento')
         collect.assert_not_awaited()
 
+    def test_training_payload_passes_the_actual_preview_validator(self):
+        import subprocess
+        import json
+        script = """
+          import { apiCollection } from './supabase/functions/_shared/cnes-api.mjs';
+          import { normalizeCollection } from './supabase/functions/_shared/cnes-review.mjs';
+          import { readFileSync } from 'node:fs';
+          const sample = JSON.parse(readFileSync(0, 'utf8'));
+          const preview = await normalizeCollection(apiCollection(sample, '6305245'), ['6305245']);
+          if (preview.items.length !== 1) throw Error('Amostra incompleta');
+        """
+        subprocess.run(['node', '--input-type=module', '-e', script],
+                       input=json.dumps(training_unit('6305245')), text=True, check=True)
+
     def test_training_payload_has_only_the_fictitious_source(self):
         result = training_unit('6305245')
         self.assertEqual(result['cnes'], '6305245')

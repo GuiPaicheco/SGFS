@@ -1,5 +1,9 @@
 # Alterações do SGFS
 
+## 1.2.6
+
+Diagnóstico local exportável e correção dos campos obrigatórios da amostra CNES para a prévia de Treinamento.
+
 ## 1.2.5
 
 Corrige a geração de identificadores nos formulários da intranet HTTP com UUID v4 via getRandomValues.

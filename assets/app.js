@@ -866,6 +866,7 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
       const body = await response.json().catch(() => null);
       const ok = response.ok && body?.metadados;
       (ok ? console.info : console.warn)('[SGFS] CNES', {...diagnostic, status:response.status, respostaValida:Boolean(ok)});
+      if (response.ok && !ok) globalThis.SGFSDiagnostics?.invalidCnes();
       if (!ok) throw Error(body?.detail || 'Não foi possível consultar o CNES. Nenhum cadastro alterado.');
       return body;
     },cnesRequest:async payload=>{

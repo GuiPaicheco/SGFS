@@ -1,5 +1,12 @@
 globalThis.SGFSReleases = [
   {
+    version: '1.2.6',
+    groups: [
+      { title: 'Correções', items: ['Completamos os dados de vínculo da amostra usada na conferência do CNES em Treinamento.'] },
+      { title: 'Suporte', items: ['Use Baixar diagnóstico no rodapé após uma falha para compartilhar os resultados técnicos desta página.'] }
+    ]
+  },
+  {
     version: '1.2.5',
     groups: [{ title: 'Correções', items: [
       'Corrigimos a abertura dos formulários de férias, ocorrências, cadastro manual e banco de horas na intranet.'
