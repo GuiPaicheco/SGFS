@@ -9,7 +9,7 @@ const cloud = 'https://sgfsbetim.vercel.app/';
 const backend = 'https://abcdefghijklmnopqrst.supabase.co';
 const training = official + '?ambiente=treinamento';
 
-async function run({ url = official, publicDeployment = false, status = 200, cloudStatus = 200, click = false, discover = false, gateway = false } = {}) {
+async function run({ crypto, url = official, publicDeployment = false, status = 200, cloudStatus = 200, click = false, discover = false, gateway = false } = {}) {
   const destinations = [];
   const calls = [];
   const timers = [];
@@ -45,7 +45,7 @@ async function run({ url = official, publicDeployment = false, status = 200, clo
       if (!result) throw Error('Sem rede');
       return { status: result, ok: result === 200, json: async () => ({ status: result === 200 ? 'operacional' : 'indisponivel' }) };
     },
-    URL, AbortSignal, Headers,
+    URL, AbortSignal, Headers, crypto,
   };
   runInNewContext(code, context);
   await context.SGFS_BOOTSTRAP;
@@ -96,4 +96,15 @@ test('o mesmo pacote escolhe Treinamento na pasta e Produção com gateway munic
   assert.equal(municipal.training, false);
   assert.equal(municipal.publicKey, 'chave-publica-municipal');
   assert.equal(municipal.disabled, false);
+});
+
+test('intranet HTTP gera UUID v4 distintos e preserva a implementação nativa em HTTPS', async () => {
+  const rng = { getRandomValues: bytes => globalThis.crypto.getRandomValues(bytes) };
+  await run({ crypto: rng, publicDeployment: true });
+  const ids = new Set(Array.from({ length: 100 }, () => rng.randomUUID()));
+  assert.equal(ids.size, 100);
+  for (const id of ids) assert.match(id, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+  const native = rng.randomUUID;
+  await run({ url: cloud, crypto: rng, publicDeployment: true });
+  assert.equal(rng.randomUUID, native);
 });

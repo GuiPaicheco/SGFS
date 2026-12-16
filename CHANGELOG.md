@@ -1,5 +1,9 @@
 # Alterações do SGFS
 
+## 1.2.5
+
+Corrige a geração de identificadores nos formulários da intranet HTTP com UUID v4 via getRandomValues.
+
 ## 1.2.4
 
 - Gestão de avisos por estado e biblioteca de modelos por administrador.

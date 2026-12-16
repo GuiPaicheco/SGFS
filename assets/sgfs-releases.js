@@ -1,5 +1,11 @@
 globalThis.SGFSReleases = [
   {
+    version: '1.2.5',
+    groups: [{ title: 'Correções', items: [
+      'Corrigimos a abertura dos formulários de férias, ocorrências, cadastro manual e banco de horas na intranet.'
+    ] }]
+  },
+  {
     version: '1.2.4',
     groups: [
       { title: 'Novas funcionalidades', items: [
