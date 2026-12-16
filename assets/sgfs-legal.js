@@ -134,7 +134,7 @@ function showVersions(onlyCurrent=false){
 }
 function announceRelease(authenticated=false){
  if(releaseShown||(!authenticated&&!publicAccepted)||pendingDialog||!root.SGFSReleases?.length)return;
- const current=root.SGFSReleases[0].version;
+ const current=root.SGFSReleases[0].version + '-piloto-2';
  try{if(localStorage.getItem('sgfs-seen-release')===current)return;}catch{}
  if(showVersions(true)){releaseShown=true;try{localStorage.setItem('sgfs-seen-release',current);}catch{}}
 }

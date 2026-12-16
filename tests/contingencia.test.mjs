@@ -18,6 +18,13 @@ async function run({ crypto, url = official, publicDeployment = false, status = 
     addEventListener: (_, fn) => { clickHandler = fn; },
     setAttribute() {},
   };
+  const buttons = {};
+  let warning;
+  const app = {
+    removeAttribute() {},
+    querySelector(id) { return buttons[id] ??= {}; },
+    before(element) { warning = element; },
+  };
   const context = {
     SGFS_PUBLIC_DEPLOYMENT: publicDeployment,
     SGFS_DISCOVER_GATEWAY: discover,
@@ -26,12 +33,12 @@ async function run({ crypto, url = official, publicDeployment = false, status = 
     SGFS_TRAINING_PUBLIC_KEY: 'sb_publishable_ficticio',
     document: {
       baseURI: url,
-      createElement: () => ({ setAttribute() {}, remove() {} }),
+      createElement: () => ({ setAttribute() {}, remove() {}, append(...children) { this.children = children; } }),
       querySelector: selector => ({
-        '#sgfs-environment-switch': toggle, '#app': { before() {} },
+        '#sgfs-environment-switch': toggle, '#app': app,
       })[selector],
     },
-    window: { setTimeout: fn => timers.push(fn), location: {
+    window: { confirm: () => true, setTimeout: fn => timers.push(fn), location: {
       href: url, assign: value => destinations.push(value), replace: value => destinations.push(value),
     } },
     fetch: async (input, init) => {
@@ -52,15 +59,15 @@ async function run({ crypto, url = official, publicDeployment = false, status = 
   if (click) clickHandler();
   await new Promise(setImmediate);
   await timers.shift()?.();
-  return { destinations, calls, training: context.SGFS_ACTIVE_TRAINING, publicKey: context.SGFS_PUBLIC_KEY, disabled: toggle.disabled };
+  return { destinations, buttons, warning, calls, training: context.SGFS_ACTIVE_TRAINING, publicKey: context.SGFS_PUBLIC_KEY, disabled: toggle.disabled };
 }
 
-test('contingência mantém o domínio municipal e descarta os parâmetros oficiais', async () => {
+test('indisponibilidade durante a sessão exige escolha e descarta parâmetros oficiais', async () => {
   const result = await run({ url: official + '?token=ficticio#sessao', status: 503 });
+  assert.deepEqual(result.destinations, []);
+  assert.equal(result.calls.length, 2);
+  result.warning.children[1].onclick();
   assert.deepEqual(result.destinations, [training]);
-  assert.deepEqual(result.calls.at(-1), {
-    href: backend + '/rest/v1/calendar_events?select=id&limit=0', credentials: 'omit',
-  });
 });
 
 test('Produção saudável, forçada ou sem acesso à nuvem permanece no domínio municipal', async () => {
@@ -84,14 +91,19 @@ test('a publicação externa inicia em Treinamento e encaminha Produção à Pre
   assert.deepEqual(result.destinations, [official + '#sgfs-producao']);
 });
 
-test('contingência troca para Treinamento se o gateway não responder e a nuvem estiver acessível', async () => {
-  assert.deepEqual((await run({ status: 0 })).destinations, [training]);
+test('falha de rede não troca o banco automaticamente', async () => {
+  assert.deepEqual((await run({ status: 0 })).destinations, []);
 });
 
-test('o mesmo pacote escolhe Treinamento na pasta e Produção com gateway municipal', async () => {
-  const staticSite = await run({ publicDeployment:true, discover:true });
-  assert.equal(staticSite.training, true);
-  assert.equal(staticSite.disabled, true);
+test('pasta municipal aguarda escolha e gateway ativo inicia em Produção', async () => {
+  const staticSite = await run({ url:official.toLowerCase(), publicDeployment:true, discover:true });
+  assert.equal(staticSite.training, undefined);
+  assert.deepEqual(staticSite.destinations, []);
+  staticSite.buttons['#choose-training'].onclick();
+  assert.deepEqual(staticSite.destinations, [training.replace('SGF','sgf')]);
+  const manual = await run({url:training, publicDeployment:true, discover:true, click:true});
+  assert.equal(manual.training,true);
+  assert.deepEqual(manual.destinations,[official]);
   const municipal = await run({ publicDeployment:true, discover:true, gateway:true });
   assert.equal(municipal.training, false);
   assert.equal(municipal.publicKey, 'chave-publica-municipal');

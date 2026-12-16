@@ -32,32 +32,44 @@
     const trainingKey = globalThis.SGFS_TRAINING_PUBLIC_KEY;
     const canTrain = Boolean(trainingUrl && trainingKey);
     const page = new URL(window.location.href);
-    const training = publicDeployment || (canTrain && page.searchParams.get('ambiente') === 'treinamento');
-    globalThis.SGFS_ACTIVE_TRAINING = training;
-
-    const environmentSwitch = document.querySelector('#sgfs-environment-switch');
-    const trainingNote = document.querySelector('#sgfs-training-note');
-    if (trainingNote) trainingNote.hidden = !training;
-
+    const official = globalThis.SGFS_PRODUCTION_SITE_URL && new URL(globalThis.SGFS_PRODUCTION_SITE_URL);
+    const municipal = official && official.origin === page.origin &&
+      official.pathname.toLowerCase() === page.pathname.toLowerCase();
     const localDestination = new URL(page.pathname, page.origin);
     const localTraining = new URL(localDestination);
     localTraining.searchParams.set('ambiente', 'treinamento');
-
+    const explicit = canTrain && page.searchParams.get('ambiente') === 'treinamento';
+    const environmentSwitch = document.querySelector('#sgfs-environment-switch');
+    if (publicDeployment && municipal && !explicit) {
+      const app = document.querySelector('#app');
+      app.innerHTML = '<section class="card"><h1>Produção indisponível</h1>' +
+        '<p>Não foi possível conectar ao sistema da Prefeitura. Tente novamente para fazer lançamentos oficiais.</p>' +
+        (canTrain ? '<p>No Treinamento, os lançamentos não têm validade oficial e não passam para a Produção.</p>' : '') +
+        '<div class="actions"><button class="button button-primary" id="retry-production">Tentar novamente</button>' +
+        (canTrain ? '<button class="button button-secondary" id="choose-training">Continuar em Treinamento</button>' : '') +
+        '</div></section>';
+      app.removeAttribute('aria-busy');
+      app.querySelector('#retry-production').onclick = () => window.location.reload();
+      if (canTrain) app.querySelector('#choose-training').onclick = () => window.location.assign(localTraining.href);
+      return false;
+    }
+    const training = publicDeployment || explicit;
+    globalThis.SGFS_ACTIVE_TRAINING = training;
+    const trainingNote = document.querySelector('#sgfs-training-note');
+    if (trainingNote) trainingNote.hidden = !training;
     console.info('[SGFS] Ambiente ativo', training ? 'Treinamento' : 'Produção (Prefeitura)');
     let switching = false;
     if (environmentSwitch) {
       environmentSwitch.setAttribute('aria-checked', String(training));
       const productionSite = globalThis.SGFS_PRODUCTION_SITE_URL;
-      const official = productionSite && new URL(productionSite);
-      const sameSite = official && official.host === page.host && official.pathname === page.pathname;
-      environmentSwitch.disabled = publicDeployment ? !productionSite || Boolean(sameSite) : !canTrain;
+      environmentSwitch.disabled = publicDeployment ? !productionSite : !canTrain;
       if (environmentSwitch.disabled) environmentSwitch.title = publicDeployment
         ? 'Produção indisponível neste endereço' : 'Treinamento ainda não configurado';
       environmentSwitch.addEventListener('click', () => {
         if (switching) return;
         switching = true;
         const target = publicDeployment
-          ? globalThis.SGFS_PRODUCTION_SITE_URL
+          ? (municipal ? localDestination.href : globalThis.SGFS_PRODUCTION_SITE_URL)
           : training ? localDestination.href + '#sgfs-producao' : localTraining.href;
         window.location.assign(target);
       });
@@ -66,13 +78,22 @@
     if (training || !canTrain) return;
 
     const healthUrl = new URL('saude', localDestination);
-    const trainingHealth = trainingUrl + '/rest/v1/calendar_events?select=id&limit=0';
-    const forceProduction = page.hash === '#sgfs-producao';
     let failures = 0;
     const notice = document.createElement('p');
     notice.className = 'environment-notice';
     notice.setAttribute('role', 'status');
-    notice.textContent = 'Ambiente oficial temporariamente indisponível. Aguardando conexão.';
+    const message = document.createElement('span');
+    message.textContent = 'Produção indisponível. Aguardando conexão. ';
+    const choose = document.createElement('button');
+    choose.type = 'button';
+    choose.className = 'button button-secondary';
+    choose.textContent = 'Continuar em Treinamento';
+    choose.onclick = () => {
+      if (window.confirm('Sair da Produção? Alterações não salvas serão perdidas. Os lançamentos no Treinamento não têm validade oficial.')) {
+        window.location.assign(localTraining.href);
+      }
+    };
+    notice.append(message, choose);
 
     async function check() {
       let healthy = false;
@@ -83,27 +104,11 @@
         const { status } = await response.json();
         healthy = response.ok && status === 'operacional';
       } catch {
-        // A nuvem será testada após duas falhas, inclusive se o gateway não responder.
+        // A indisponibilidade nunca deve trocar o banco durante uma sessão.
       }
-
       failures = healthy ? 0 : failures + 1;
       if (healthy) notice.remove();
-      else if (!notice.isConnected) document.querySelector('#app').before(notice);
-
-      if (!forceProduction && !switching && failures >= 2) {
-        try {
-          const response = await fetch(trainingHealth, {
-            headers: { apikey: trainingKey },
-            cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(3500),
-          });
-          if (response.ok && !switching) {
-            window.location.replace(localTraining.href);
-            return;
-          }
-        } catch {
-          // Sem internet, mantém o endereço atual.
-        }
-      }
+      else if (failures >= 2 && !notice.isConnected) document.querySelector('#app').before(notice);
       window.setTimeout(check, 10000);
     }
 
@@ -111,5 +116,5 @@
   }
 
   if (globalThis.SGFS_DISCOVER_GATEWAY) globalThis.SGFS_BOOTSTRAP = discoverGateway().then(setup);
-  else setup();
+  else if (setup() === false) globalThis.SGFS_BOOTSTRAP = Promise.resolve(false);
 })();

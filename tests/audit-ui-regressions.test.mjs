@@ -65,13 +65,13 @@ test('preenchimento rápido sincroniza o rascunho e permite envio imediato',()=>
   assert.match(app,/event\.target\.id === 'notes'\) state\.request\.notes = event\.target\.value/);
 });
 
-async function sendScenario(change=false,failure=false){
-  const source=app.slice(app.indexOf('  async function submitRequest()'),app.indexOf('  function receiptData('));
+async function sendScenario(change=false,failure=false,training=false){
+  const source=app.slice(app.indexOf('  function confirmTrainingWrite()'),app.indexOf('  function receiptData('));
   let finish;const response=new Promise(resolve=>{finish=resolve;});
   const original={type:'banco_horas',cpf:'00000000000',periods:[]};
   const state={request:original,session:{}};let active=true;
   const button={disabled:false,textContent:'Enviar'},routes=[],messages=[];
-  const send=runInNewContext(`${source}\nsubmitRequest`,{state,captureView:()=>()=>active,
+  const send=runInNewContext(`${source}\nsubmitRequest`,{training,window:{confirm:()=>false},state,captureView:()=>()=>active,
     responsibilityContexts:()=>[{bond_unit_id:'X',cnes_unit_id:'C'}],requestWorkDays:()=>['2027-04-05'],
     document:{querySelectorAll:()=>[{dataset:{responsibilityDate:'2027-04-05'},value:'X'}],querySelector:selector=>selector==='#notes'?{value:''}:button},
     digits:value=>value,sessionHeaders:()=>({}),SUPABASE_URL:'https://example.invalid',SUPABASE_KEY:'fictício',fetch:()=>response,
@@ -112,4 +112,11 @@ test('detalhe consulta projeção por unidade, em vez de conflito por intervalo 
     operationRequest:async input=>{months.push(input.month);return {requests:[target,other]};},SGFScaleConflicts:globalThis.SGFScaleConflicts,
     SGFScaleRange:{activeOn:()=>true},CALENDAR_EVENTS:new Map()});
   const result=await conflict(target);assert.deepEqual(months,['2027-04']);assert.equal(result[0].id,'B');
+});
+
+test('cancelar no Treinamento preserva o rascunho sem enviar',async()=>{
+  const result=await sendScenario(false,false,true);
+  assert.equal(result.original.protocol,undefined);
+  assert.equal(result.routes.length,0);
+  assert.equal(result.original.dayResponsibilities,undefined);
 });

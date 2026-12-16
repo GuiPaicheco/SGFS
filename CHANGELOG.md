@@ -1,10 +1,10 @@
 # Alterações do SGFS
 
-## 1.3.1
+## 1.3.0 — Em homologação na Prefeitura
 
-Consulta real ao CNES nos dois ambientes, com acesso de administrador, bloqueio de respostas incompletas e gravação separada.
-
-## 1.3.0
+- Escolha explícita do Treinamento, aviso de ambiente e confirmação dos lançamentos.
+- Consulta real ao CNES nos dois ambientes, com gravação separada.
+- Esta revisão mantém o número 1.3.0 no sistema. As tags Git anteriores permanecem como registro das entregas.
 
 - Estabilidade dos formulários na intranet e conferência do CNES em Treinamento.
 - O diagnóstico saiu do rodapé e passou para Status do Sistema no Painel Admin.

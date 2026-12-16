@@ -1,21 +1,14 @@
 globalThis.SGFSReleases = [
   {
-    version: '1.3.1',
-    groups: [{ title: 'Consulta ao CNES', items: [
-      'A Administração agora pode consultar os profissionais reais da unidade também em Treinamento.',
-      'Confira o ambiente antes de salvar. As mudanças feitas no Treinamento não alteram os cadastros da Produção.',
-      'Se a consulta vier incompleta, o sistema avisa e mantém os cadastros como estão.',
-    ] }],
-  },
-  {
     version: '1.3.0',
     groups: [
       { title: 'Estabilidade na rede da Prefeitura', items: [
         'Corrigimos a abertura dos formulários de férias, afastamentos, cadastro manual e banco de horas na rede da Prefeitura.',
-        'Se a conexão com a Prefeitura estiver indisponível ao abrir o sistema, você poderá praticar em Treinamento. Os lançamentos feitos ali não passam para a Produção.',
+        'Se a Produção estiver indisponível, você pode tentar novamente ou escolher Treinamento. O sistema não troca de ambiente sozinho.',
+        'Uma faixa identifica o Treinamento. Antes de salvar um lançamento, você confirma que ele não terá validade oficial.',
       ] },
       { title: 'Conferência do CNES', items: [
-        'O exemplo usado no Treinamento agora inclui os dados de vínculo necessários para conferir o cadastro.',
+        'A Administração consulta o CNES real nos dois ambientes. As alterações feitas no Treinamento não passam para a Produção.',
       ] },
       { title: 'Painel Admin', items: [
         'Em Status do Sistema, a Administração pode verificar os serviços e baixar um diagnóstico para enviar ao suporte em caso de falha.',

@@ -19,13 +19,13 @@ O Supabase gerencia as contas de treinamento. O HTML, o CSS e os scripts da inte
 
 ## Escolha manual e contingência
 
-O seletor no cabeçalho alterna o backend dentro do endereço municipal. Em **Treinamento**, o Supabase configurado para treinamento fornece autenticação, banco e funções. A rota de CNES de treinamento valida a sessão no mesmo Supabase e fornece dados fictícios. Em **Produção**, o gateway e o PostgreSQL da DAPS atendem o sistema oficial. As sessões e os registros são independentes.
+O seletor no cabeçalho alterna o backend dentro do endereço municipal. Em **Treinamento**, o Supabase configurado para treinamento fornece autenticação, banco e funções. A rota de CNES de treinamento valida a sessão no mesmo Supabase e consulta o CNES real. Em **Produção**, o gateway e o PostgreSQL da DAPS atendem o sistema oficial. As sessões e os registros são independentes.
 
 Configure no gateway municipal `SGFS_TRAINING_SUPABASE_URL` e `SGFS_TRAINING_PUBLIC_KEY` com os mesmos valores da Vercel. O navegador e o gateway precisam de saída HTTPS ao projeto de treinamento. Links de recuperação de contas de treinamento abrem a publicação na Vercel.
 
 As publicações externas compiladas com `--treinamento` iniciam em Treinamento. Selecionar **Produção** abre `http://tecnologia/SGF/`. Configure `SGFS_PRODUCTION_SITE_URL` para ajustar esse destino.
 
-Se a página municipal está aberta, duas falhas na verificação do gateway e uma resposta válida do Supabase levam o SGFS a Treinamento no próprio endereço municipal. Selecionar Produção pausa a troca automática na visita atual. Se o gateway inteiro cair, configure no proxy municipal uma página de erro com link explícito para o treinamento externo. Sem internet, o Supabase fica indisponível.
+Na Prefeitura, sem configuração municipal, o usuário escolhe entre tentar novamente e continuar em Treinamento. Se o serviço parar durante a sessão, o SGFS alerta após duas falhas e permanece em Produção até a escolha do usuário.
 
 Na homologação, confirme que a troca mantém o domínio municipal e que gravações fictícias e sessões de treinamento permanecem no Supabase.
 

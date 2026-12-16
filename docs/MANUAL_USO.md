@@ -81,6 +81,10 @@ consulta abre em Ações operacionais. Selecione Ciência dos termos ou Todos os
 registros para consultar os aceites. Abra Referências de auditoria para ver o
 código da ação e os identificadores disponíveis no registro original.
 
+## Escolha do ambiente
+
+Na Prefeitura, use Produção para lançamentos oficiais. Se o serviço estiver indisponível, escolha **Tentar novamente** ou **Continuar em Treinamento**. A faixa amarela identifica o Treinamento. Confira o ambiente antes de confirmar cada lançamento. Os dados de teste ficam separados e não são transferidos.
+
 ## Diagnóstico de comunicação
 
 Após uma falha na sua aba, abra **Painel Admin → Status do Sistema** e clique em **Baixar diagnóstico** com o perfil de Administração, antes de atualizar ou fechar a página. Envie o arquivo JSON ao suporte. Ele contém até 150 eventos desta página, com horário UTC, ambiente, serviço, etapa, duração e resultado quando disponíveis. O SGFS não envia o arquivo automaticamente. A exportação exclui URLs, parâmetros, conteúdo das requisições, respostas e dados de identificação.

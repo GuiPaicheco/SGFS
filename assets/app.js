@@ -1,7 +1,7 @@
 (async () => {
   'use strict';
 
-  if (globalThis.SGFS_BOOTSTRAP) await globalThis.SGFS_BOOTSTRAP;
+  if (globalThis.SGFS_BOOTSTRAP && (await globalThis.SGFS_BOOTSTRAP) === false) return;
 
   const training = globalThis.SGFS_ACTIVE_TRAINING === true;
   const SUPABASE_URL = training ? globalThis.SGFS_TRAINING_SUPABASE_URL : new URL("./backend", document.baseURI).href;
@@ -408,11 +408,22 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
       ${dayOffsInside(r.periods).map(day => `<div class="summary-row"><span>Day-off de aniversário</span><strong>${formatDate(day)} — não consome saldo</strong></div>`).join('')}
     </div>${renderCalendar(r.periods)}${renderResponsibilityPlanner()}<div class="field"><label for="notes">Observações</label><textarea class="control" id="notes" rows="3">${esc(r.notes)}</textarea></div><div class="notice">Ao enviar, você declara que os dados informados são verdadeiros e reconhece que o pedido depende da análise da chefia e do RH.</div><div class="actions"><button class="button button-secondary" data-go="dates">Voltar</button><button class="button button-primary" data-action="submit-request">Enviar solicitação</button></div>`, 76);
   }
+  const trainingWrites = new Set([
+    'create-leave', 'revise-leave', 'close-leave', 'create-occurrence', 'record-absence',
+    'set-absence-return', 'save-birthday', 'time-bank', 'manual-conflict-save', 'create-manual',
+  ]);
+  function confirmTrainingWrite() {
+    return !training || window.confirm('Salvar no Treinamento? Este lançamento não tem validade oficial e não será enviado à Produção.');
+  }
+  function checkTrainingWrite(action) {
+    if (trainingWrites.has(action) && !confirmTrainingWrite()) throw Object.assign(Error('Lançamento cancelado. Nenhuma alteração foi salva.'), {code:'TRAINING_CANCELLED'});
+  }
   async function submitRequest() {
     const request = state.request, current = captureView();
     const contexts = new Map(responsibilityContexts().map(context => [context.bond_unit_id, context]));
     const responsibilities = [...document.querySelectorAll('[data-responsibility-date]')].map(select => ({ date: select.dataset.responsibilityDate, bond_unit_id: select.value, cnes_unit_id: contexts.get(select.value)?.cnes_unit_id || '' }));
     if (responsibilities.length !== requestWorkDays().length || responsibilities.some(item => !item.bond_unit_id || !item.cnes_unit_id)) return showToast('Defina o CNES responsável por todos os dias úteis.');
+    if (!confirmTrainingWrite()) return;
     state.request.dayResponsibilities = responsibilities;
     const btn = document.querySelector('[data-action="submit-request"]'); btn.disabled = true; btn.textContent = 'Enviando…'; state.request.notes = document.querySelector('#notes')?.value.trim() || '';
     try {
@@ -641,7 +652,7 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
   function renderApprovals(approvals = []) { const ordered = ['chefia_imediata', 'rh'].map(stage => approvals.find(item => item.stage === stage) || { stage, decision: 'pendente' }); return `<div class="summary">${ordered.map(item => `<div class="summary-row"><span>${labelApprovalStage(item.stage)}</span><strong>${labelApprovalDecision(item.decision)}${item.decided_by?.full_name ? ` · ${esc(item.decided_by.full_name)}` : ''}${item.decided_at ? `<br><small>${formatDateTime(item.decided_at)}</small>` : ''}${item.rejection_label ? `<br><small>Motivo: ${esc(item.rejection_label)}</small>` : ''}${item.notes ? `<br><small>${esc(item.notes)}</small>` : ''}</strong></div>`).join('')}</div>`; }
   function renderUnitReviews(reviews = []) { return `<div class="summary">${reviews.map(review => `<div class="summary-row"><span>${esc(review.cnes?.code ? `CNES ${review.cnes.code}` : 'Unidade')}<br><small>${esc(review.cnes?.name || '')}${review.lotacao?.name ? ` · ${esc(review.lotacao.name)}` : ''}</small></span><strong>${esc(labelUnitReview(review.status))}${review.decided_by?.full_name ? `<br><small>Decisão: ${esc(review.decided_by.full_name)} · ${formatDateTime(review.decided_at)}</small>` : ''}${review.scheduled_by?.full_name ? `<br><small>Calendário: ${esc(review.scheduled_by.full_name)} · ${formatDateTime(review.scheduled_at)}</small>` : ''}${review.rejection_label ? `<br><small>Motivo: ${esc(review.rejection_label)}</small>` : ''}${review.notes ? `<br><small>${esc(review.notes)}</small>` : ''}</strong></div>`).join('')}</div>`; }
   function renderHistory(history = []) { return `<div class="summary">${[...history].sort((a, b) => new Date(b.occurred_at) - new Date(a.occurred_at)).map(item => `<div class="summary-row"><span>${formatDateTime(item.occurred_at)}<br><small>${esc(item.actor?.full_name || 'Sistema')}</small></span><strong>${item.previous_status ? `${labelStatus(item.previous_status)} → ` : ''}${labelStatus(item.new_status)}${item.notes ? `<br><small>${esc(item.notes)}</small>` : ''}</strong></div>`).join('') || '<p>Nenhuma mudança registrada.</p>'}</div>`; }
-  async function operationRequest(payload) { const response = await fetch(`${SUPABASE_URL}/functions/v1/manage-operations`, { method: 'POST', headers: sessionHeaders(state.session), body: JSON.stringify(payload) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(body.error || 'Não foi possível concluir a operação.'); return body; }
+  async function operationRequest(payload) { checkTrainingWrite(payload.action); const response = await fetch(`${SUPABASE_URL}/functions/v1/manage-operations`, { method: 'POST', headers: sessionHeaders(state.session), body: JSON.stringify(payload) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(body.error || 'Não foi possível concluir a operação.'); return body; }
   async function loadArchives() { const current = captureView(); const body = await operationRequest({ action: 'archives' }); if (current()) state.archivedRequestIds = new Set(body.request_ids || []); }
   async function requestConflicts(request) {
     const current = captureView(), months = new Set();
@@ -771,6 +782,7 @@ app.innerHTML = shell('Regras da solicitação', labelType(r.type), `<form id="r
   const rhQueries=SGFRhQueryCache.create({request:rhFetch,scope:rhScope});
   const rhRequest=(payload,options)=>rhQueries.run(payload,options);
   async function rhFetch(payload) {
+    checkTrainingWrite(payload.action);
     const session=state.session;
     if(!session)throw new Error('Entre novamente.');
     const response=await fetch(SUPABASE_URL+'/functions/v1/manage-rh',{method:'POST',headers:{...sessionHeaders(session),'x-sgf-role':state.profile.role},body:JSON.stringify(payload)});
